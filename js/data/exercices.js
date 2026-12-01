@@ -1,0 +1,592 @@
+// CrossFit EPS : bibliothèque d'exercices, rangés selon les 3 grands axes du CrossFit (choix de Gabin, 01/12/2026).
+// Pas de découpage par séance (choix de Gabin) : seulement la bibliothèque.
+// Sources : la séquence « Crossfit » de 2nde (Carnet EPS) et la fiche APSA académique CrossFit, champ 5 (Inspection
+// pédagogique EPS, académie de la Polynésie française, juin 2020) : standards du mouvement, muscles sollicités, difficulté − / +.
+// Matériel : poids du corps, bancs, tables, tapis, corde, plots, et charges SIMPLES (haltères, kettlebells, medicine balls).
+// JAMAIS de barre (ni barre de musculation, ni barre de traction) : choix de Gabin.
+//
+// Chaque exercice : id, nom, axe, zone (les 4 familles du référentiel : cardio, haut du corps, bas du corps, tronc),
+// contraction, ref (true = dans le référentiel), muscles, standards { depart, atteindre, arrivee } (= critères de réussite),
+// consignes (comment faire), securite, erreur (erreur fréquente),
+// parametres [{ p, moins, plus }] = ce qu'on peut faire varier pour rendre l'exercice plus facile (moins) ou plus difficile (plus),
+// anim (animation du standard), variantes [{ niv: '−' | '=' | '+' | '1' | '2' | '3', nom, anim?, consigne, lien? }].
+
+export const AXES = [
+  {
+    id: 'cardio', titre: 'Cardio', court: 'Cardio', couleur: '#f43f5e', ico: '❤️',
+    resume: 'Faire monter le cœur et le souffle : sauts, corde, gammes de course, navettes. Effort sur tout le corps.',
+  },
+  {
+    id: 'renfo', titre: 'Renforcement musculaire', court: 'Renforcement / musculation', couleur: '#f59e0b', ico: '💪',
+    resume: 'Muscler le bas du corps et le tronc, au poids du corps ou avec une charge simple : haltère, kettlebell, medicine ball.',
+  },
+  {
+    id: 'street', titre: 'Gymnastique / street workout', court: 'Gym / street workout', couleur: '#22d3ee', ico: '🤸',
+    resume: 'Le poids du corps en 3 niveaux de progression : pompes, tirage sous une table, dips, appui tendu renversé, gainage.',
+  },
+];
+
+export const ZONES = {
+  cardio: { nom: 'Cardio', couleur: '#f43f5e' },
+  haut: { nom: 'Haut du corps', couleur: '#a78bfa' },
+  bas: { nom: 'Bas du corps', couleur: '#34d399' },
+  tronc: { nom: 'Tronc', couleur: '#60a5fa' },
+};
+
+export const CONTRACTIONS = {
+  dynamique: { nom: 'Dynamique', info: 'le muscle raccourcit puis s’allonge.' },
+  isometrique: { nom: 'Isométrique', info: 'on tient la position sans bouger.' },
+  pliometrique: { nom: 'Pliométrique', info: 'on saute ou on rebondit.' },
+};
+
+// Paramètres qui reviennent souvent (recopiés dans les fiches pour que chaque fiche se lise seule).
+const TEMPS = { p: 'Temps de travail ou répétitions', moins: '20 s ou 6 répétitions', plus: '40 s ou 15 répétitions et plus' };
+const RECUP = { p: 'Récupération', moins: 'Plus longue (40 s, 1 min)', plus: 'Plus courte (20 s, 10 s)' };
+const RYTHME = { p: 'Rythme', moins: 'À son rythme', plus: 'Le plus vite possible en gardant le standard' };
+const TEMPO = { p: 'Tempo (vitesse du geste)', moins: 'Rythme naturel', plus: 'Descente lente en 3 s, pause de 2 s en bas' };
+
+export const EXERCICES = [
+  // =============================================================== CARDIO
+  {
+    id: 'burpee', nom: 'Burpee', axe: 'cardio', zone: 'cardio', contraction: 'pliometrique', ref: true,
+    muscles: ['Tout le corps'],
+    standards: { depart: 'Debout.', atteindre: 'Allongé complètement au sol : poitrine et cuisses au sol.', arrivee: 'On finit par un saut, bras au-dessus de la tête.' },
+    consignes: ['Poser les mains au sol, lancer les pieds en arrière.', 'Descendre jusqu’à s’allonger : poitrine et cuisses au sol.', 'Pousser sur les bras, ramener les pieds sous les mains.', 'Sauter en tendant le corps, bras au-dessus de la tête.'],
+    securite: ['Réception souple sur l’avant des pieds, genoux dans l’axe des pieds.', 'Sur un tapis, rien autour (ni sac ni bouteille).'],
+    erreur: 'Ne pas s’allonger complètement, ou oublier le saut final.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Saut final', moins: 'Pas de saut : on se relève', plus: 'Saut plus haut, genoux à la poitrine' },
+      { p: 'Retour en planche', moins: 'Reculer et avancer les pieds l’un après l’autre', plus: 'Ajouter une pompe en bas' },
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Medicine ball légère : on la pose au sol, on la lance en l’air au saut final' },
+    ],
+    anim: 'burpee',
+    variantes: [
+      { niv: '−', nom: 'Sans saut', anim: 'burpee-sans-saut', consigne: 'Reculer les pieds l’un après l’autre et finir debout, sans sauter.' },
+      { niv: '=', nom: 'Standard', anim: 'burpee' },
+      { niv: '+', nom: 'Avec pompe', anim: 'burpee-pompe', consigne: 'En bas, faire une vraie pompe gainée (pas de ventre posé) avant de revenir.' },
+    ],
+  },
+  {
+    id: 'mountain-climber', nom: 'Mountain climber', axe: 'cardio', zone: 'cardio', contraction: 'dynamique', ref: true,
+    muscles: ['Tout le corps', 'Gainage', 'Fléchisseurs de hanche'],
+    standards: { depart: 'En appui sur les mains, bras tendus, dos plat.', atteindre: 'Le genou passe devant la hanche.', arrivee: 'Retour de la jambe, on alterne.' },
+    consignes: ['Mains sous les épaules, corps aligné.', 'Ramener un genou vers la poitrine, puis l’autre, comme si on courait.', 'Le bassin ne monte pas : on reste gainé.'],
+    securite: ['Mains à plat, doigts écartés, poignets sous les épaules.'],
+    erreur: 'Les fesses qui montent, le genou qui ne passe pas devant la hanche.',
+    parametres: [
+      TEMPS, RECUP,
+      { p: 'Rythme', moins: 'Un genou toutes les 2 s, pied posé à chaque fois', plus: 'Changer de jambe en sautant, le plus vite possible' },
+      { p: 'Hauteur des mains', moins: 'Mains sur un banc (corps plus droit)', plus: 'Mains au sol' },
+      { p: 'Direction du genou', moins: 'Genou vers la poitrine', plus: 'Genou vers le coude opposé (en croisant)' },
+    ],
+    anim: 'mountain-climber',
+  },
+  {
+    id: 'jumping-jack', nom: 'Jumping jack', axe: 'cardio', zone: 'cardio', contraction: 'pliometrique', ref: true,
+    muscles: ['Mollets', 'Épaules', 'Tout le corps'],
+    standards: { depart: 'Debout, pieds joints, bras le long du corps.', atteindre: 'Bras et jambes écartés, mains au-dessus de la tête.', arrivee: 'Retour pieds joints, bras le long du corps.' },
+    consignes: ['Sauter en écartant les pieds et en montant les bras sur les côtés jusqu’au-dessus de la tête.', 'Sauter de nouveau pour revenir pieds joints.', 'Rester sur l’avant des pieds.'],
+    securite: ['Réceptions souples, genoux légèrement fléchis.'],
+    erreur: 'Les bras qui ne montent pas jusqu’en haut.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Impact', moins: 'Sans saut : on écarte une jambe puis l’autre', plus: 'Sauts plus amples, en descendant un peu en squat' },
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Petits haltères légers dans les mains' },
+    ],
+    anim: 'jumping-jack',
+  },
+  {
+    id: 'seal-jump', nom: 'Seal jump', axe: 'cardio', zone: 'cardio', contraction: 'pliometrique', ref: true,
+    muscles: ['Mollets', 'Pectoraux', 'Épaules'],
+    standards: { depart: 'Debout, pieds joints, bras tendus devant à l’horizontale.', atteindre: 'Bras et jambes écartés, bras à l’horizontale.', arrivee: 'Retour pieds joints, on claque les mains devant la poitrine.' },
+    consignes: ['Comme un jumping jack, mais les bras restent à l’horizontale.', 'On ouvre les bras en écartant les jambes.', 'On claque les mains devant soi en revenant pieds joints.'],
+    securite: ['Réceptions souples sur l’avant des pieds.'],
+    erreur: 'Les bras qui tombent sous l’horizontale.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Impact', moins: 'Sans saut : on écarte une jambe puis l’autre', plus: 'Sauts plus amples et plus rapides' },
+    ],
+    anim: 'seal-jump',
+  },
+  {
+    id: 'corde', nom: 'Corde à sauter', axe: 'cardio', zone: 'cardio', contraction: 'pliometrique',
+    muscles: ['Mollets', 'Avant-bras', 'Épaules'],
+    standards: { depart: 'Debout, corde derrière les talons, coudes près du corps.', atteindre: 'Petit saut sur l’avant des pieds quand la corde passe.', arrivee: 'On retombe sur l’avant des pieds, la corde continue.' },
+    consignes: ['La corde tourne avec les poignets, pas avec les bras.', 'Petits sauts, à quelques centimètres du sol.', 'Regard devant, buste droit.'],
+    securite: ['Espace dégagé autour de soi (au moins 2 m).', 'Corde réglée : les poignées arrivent aux aisselles quand on marche sur la corde.'],
+    erreur: 'Sauter trop haut ou faire tourner la corde avec les bras.',
+    parametres: [
+      TEMPS, RECUP,
+      { p: 'Rythme', moins: 'Un saut à chaque tour, à son rythme', plus: 'Le plus de sauts possible en 30 s' },
+      { p: 'Appuis', moins: 'Pieds joints', plus: 'Pas alterné, sur un pied, double rotation' },
+      { p: 'Corde', moins: 'Sans corde : on fait le geste des poignets', plus: 'Corde plus rapide (plus fine)' },
+    ],
+    anim: 'corde',
+    variantes: [
+      { niv: '−', nom: 'Pieds joints', anim: 'corde', consigne: 'Un saut à chaque tour, à son rythme.' },
+      { niv: '=', nom: 'Pas alterné', anim: 'corde-alterne', consigne: 'Comme en courant sur place : un pied, puis l’autre.' },
+      { niv: '+', nom: 'Double rotation', anim: 'corde-double', consigne: 'La corde passe deux fois sous les pieds pendant un seul saut, plus haut.' },
+    ],
+  },
+  {
+    id: 'squat-jump', nom: 'Squat jump', axe: 'cardio', zone: 'bas', contraction: 'pliometrique', ref: true,
+    muscles: ['Quadriceps', 'Fessiers', 'Mollets'],
+    standards: { depart: 'Debout, pieds largeur d’épaules.', atteindre: 'Cuisses parallèles au sol, puis saut le plus haut possible.', arrivee: 'Réception souple, on redescend en squat.' },
+    consignes: ['Descendre en squat, dos droit, bras en arrière.', 'Pousser fort et sauter en lançant les bras vers le haut.', 'Se réceptionner sur l’avant des pieds en amortissant.'],
+    securite: ['Genoux dans l’axe des pieds à la réception, jamais vers l’intérieur.'],
+    erreur: 'Réception jambes tendues ou genoux qui rentrent.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Hauteur du saut', moins: 'Petit saut, ou squat sans saut sur la pointe des pieds', plus: 'Saut le plus haut possible' },
+      { p: 'Enchaînement', moins: 'On se stabilise entre deux sauts', plus: 'Sauts rebondis, sans pause' },
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Medicine ball légère tenue contre la poitrine' },
+    ],
+    anim: 'squat-jump',
+  },
+  {
+    id: 'gammes', nom: 'Gammes de course', axe: 'cardio', zone: 'cardio', contraction: 'dynamique',
+    muscles: ['Quadriceps', 'Ischio-jambiers', 'Mollets'],
+    standards: { depart: 'Debout derrière un plot.', atteindre: 'Montées de genoux à l’horizontale, talons aux fesses, pas chassés jusqu’au plot à 10 m.', arrivee: 'Arrivée au plot, retour en trottinant.' },
+    consignes: ['Buste droit, appuis sur l’avant du pied.', 'Les bras accompagnent les jambes.', 'Aller de plus en plus vite si on se sent bien.'],
+    securite: ['Sur la largeur du gymnase, loin des murs.'],
+    erreur: 'Se pencher en arrière en montées de genoux.',
+    parametres: [
+      TEMPS, RECUP,
+      { p: 'Vitesse', moins: 'En marchant ou en trottinant', plus: 'Le plus vite possible' },
+      { p: 'Distance', moins: '5 m entre les plots', plus: '15 à 20 m' },
+      { p: 'Amplitude', moins: 'Genoux à mi-hauteur', plus: 'Cuisse à l’horizontale à chaque pas' },
+    ],
+    anim: 'montees-genoux',
+    variantes: [
+      { niv: '=', nom: 'Montées de genoux', anim: 'montees-genoux', consigne: 'La cuisse monte à l’horizontale à chaque pas.' },
+      { niv: '=', nom: 'Talons-fesses', anim: 'talons-fesses', consigne: 'Le talon vient toucher la fesse à chaque pas.' },
+      { niv: '=', nom: 'Pas chassés', anim: 'pas-chasses', consigne: 'De côté, les pieds se rapprochent sans se croiser.' },
+    ],
+  },
+  {
+    id: 'navette', nom: 'Course en navettes', axe: 'cardio', zone: 'cardio', contraction: 'dynamique',
+    muscles: ['Jambes', 'Cœur et souffle'],
+    standards: { depart: 'Derrière la ligne de départ.', atteindre: 'Toucher la ligne d’en face avec la main (10 m).', arrivee: 'Revenir toucher la ligne de départ.' },
+    consignes: ['Courir vite, freiner en abaissant le bassin.', 'Toucher la ligne avec la main, faire demi-tour.', 'Repartir en poussant fort sur la jambe d’appui.'],
+    securite: ['Lignes loin des murs. On ne se croise pas dans le même couloir.'],
+    erreur: 'Ne pas toucher la ligne, ou tourner dans un grand virage.',
+    parametres: [
+      TEMPS, RECUP,
+      { p: 'Nombre d’allers-retours', moins: '3 allers-retours', plus: 'Le plus possible pendant le temps d’effort' },
+      { p: 'Distance', moins: '5 m', plus: '10 à 20 m' },
+      { p: 'Trajet', moins: 'Ligne droite', plus: 'Slalom ou 8 autour de plots, changements d’appuis' },
+      { p: 'Charge', moins: 'Rien dans les mains', plus: 'Medicine ball légère à transporter d’une ligne à l’autre' },
+    ],
+    anim: 'navette',
+    variantes: [
+      { niv: '=', nom: 'Navettes', anim: 'navette' },
+      { niv: '+', nom: 'Slalom', anim: 'slalom', consigne: 'Course autour de plots espacés de 2 m, retour en trottinant.' },
+    ],
+  },
+
+  // =============================================================== RENFORCEMENT MUSCULAIRE
+  {
+    id: 'squat', nom: 'Squat', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
+    muscles: ['Quadriceps', 'Fessiers'],
+    standards: { depart: 'Debout, pieds largeur d’épaules.', atteindre: 'Les hanches passent sous les genoux.', arrivee: 'Retour debout, jambes tendues.' },
+    consignes: ['Pousser les fesses en arrière comme pour s’asseoir.', 'Dos droit, poitrine ouverte, talons au sol.', 'Bras tendus devant pour l’équilibre.'],
+    securite: ['Genoux dans l’axe des pieds.', 'Avec une charge : dos toujours droit, charge tenue contre la poitrine.'],
+    erreur: 'Les talons qui décollent ou le dos qui s’arrondit.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Kettlebell ou haltère tenu contre la poitrine (goblet squat), medicine ball, un haltère dans chaque main' },
+      { p: 'Amplitude', moins: 'S’asseoir sur un banc derrière soi (box squat)', plus: 'Descendre le plus bas possible, talons au sol' },
+      { p: 'Explosivité', moins: 'Remontée lente', plus: 'Remontée en sautant (squat jump)' },
+    ],
+    anim: 'squat',
+    variantes: [
+      { niv: '−', nom: 'Box squat', anim: 'box-squat', consigne: 'S’asseoir sur un banc bas derrière soi puis se relever.' },
+      { niv: '=', nom: 'Standard', anim: 'squat' },
+      { niv: '+', nom: 'Squat jump', anim: 'squat-jump', consigne: 'Voir la fiche Squat jump.', lien: 'squat-jump' },
+    ],
+  },
+  {
+    id: 'fentes', nom: 'Fentes', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
+    muscles: ['Quadriceps', 'Psoas', 'Fessiers'],
+    standards: { depart: 'Debout, pieds joints.', atteindre: 'Le genou arrière touche le sol.', arrivee: 'Retour debout, on change de jambe.' },
+    consignes: ['Faire un grand pas en avant.', 'Descendre tout droit jusqu’à toucher le sol avec le genou arrière.', 'Le genou avant reste au-dessus de la cheville.', 'Pousser sur la jambe avant pour revenir.'],
+    securite: ['Poser le genou en douceur (sur un tapis si besoin).', 'Buste droit.'],
+    erreur: 'Le genou avant qui dépasse loin devant le pied.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Un haltère ou un kettlebell dans chaque main, bras le long du corps' },
+      { p: 'Amplitude', moins: 'Descendre à mi-hauteur, se tenir à un mur', plus: 'Genou arrière qui frôle le sol' },
+      { p: 'Déplacement', moins: 'Sur place (même jambe)', plus: 'Fentes marchées, fentes sautées' },
+    ],
+    anim: 'fente',
+    variantes: [
+      { niv: '−', nom: 'Step-up', anim: 'step-up', consigne: 'Monter sur un banc bas solide, une jambe puis l’autre.', lien: 'step-up' },
+      { niv: '=', nom: 'Standard', anim: 'fente' },
+      { niv: '+', nom: 'Fentes sautées', anim: 'fente-sautee', consigne: 'Changer de jambe en sautant, réception souple.' },
+    ],
+  },
+  {
+    id: 'step-up', nom: 'Step-up', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
+    muscles: ['Quadriceps', 'Fessiers', 'Mollets'],
+    standards: { depart: 'Debout face à un banc bas solide.', atteindre: 'Debout sur le banc, jambe tendue.', arrivee: 'Redescendre en arrière, changer de jambe.' },
+    consignes: ['Poser tout le pied sur le banc.', 'Pousser sur la jambe du dessus (pas sur celle du sol).', 'Redescendre en contrôlant.'],
+    securite: ['Banc stable, qui ne bouge pas. Regarder où on pose le pied.'],
+    erreur: 'Pousser avec la jambe d’en bas.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Hauteur du banc', moins: 'Marche basse (20 cm)', plus: 'Banc plus haut (40 cm)' },
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Un haltère dans chaque main, ou un kettlebell contre la poitrine' },
+      { p: 'Jambe libre', moins: 'Elle se pose sur le banc', plus: 'Genou monté à l’horizontale en haut' },
+    ],
+    anim: 'step-up',
+  },
+  {
+    id: 'fente-bulgare', nom: 'Fente bulgare (bulgarian split squat)', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
+    muscles: ['Quadriceps', 'Fessiers'],
+    standards: { depart: 'Pied arrière posé sur un banc, pied avant loin devant.', atteindre: 'La hanche passe sous le genou avant.', arrivee: 'Remonter, jambe avant presque tendue.' },
+    consignes: ['Le dessus du pied arrière repose sur le banc.', 'Descendre tout droit, buste droit.', 'Faire toutes les répétitions d’un côté, puis changer.'],
+    securite: ['Banc solide. Genou avant dans l’axe du pied.'],
+    erreur: 'Pied avant trop près du banc : le genou part loin devant.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Un haltère dans chaque main, ou un kettlebell contre la poitrine' },
+      { p: 'Hauteur du pied arrière', moins: 'Pied arrière au sol (fente sur place)', plus: 'Pied arrière sur un banc' },
+      { p: 'Équilibre', moins: 'Une main sur un mur', plus: 'Sans appui' },
+    ],
+    anim: 'fente-bulgare',
+    variantes: [
+      { niv: '−', nom: 'Fentes sur place', anim: 'fente', consigne: 'Sans banc : fente avant, retour, même jambe.' },
+      { niv: '=', nom: 'Standard', anim: 'fente-bulgare' },
+    ],
+  },
+  {
+    id: 'hip-thrust', nom: 'Hip thrust', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
+    muscles: ['Fessiers', 'Ischio-jambiers'],
+    standards: { depart: 'Haut du dos sur un banc, fesses près du sol, pieds à plat.', atteindre: 'Alignement épaules - bassin - genoux.', arrivee: 'Redescendre les fesses sans les poser.' },
+    consignes: ['Pousser dans les talons pour monter le bassin.', 'Serrer les fesses en haut, tenir 1 seconde.', 'Menton rentré, regard vers les genoux.'],
+    securite: ['Banc calé contre un mur. Ne pas creuser le bas du dos en haut.'],
+    erreur: 'Monter trop haut en cambrant au lieu de serrer les fesses.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Position du dos', moins: 'Épaules au sol (pont fessier)', plus: 'Haut du dos sur un banc' },
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Kettlebell, haltère ou medicine ball posé sur le bassin, tenu à deux mains' },
+      { p: 'Appuis', moins: 'Deux pieds', plus: 'Un seul pied, l’autre jambe tendue en l’air' },
+      { p: 'Tenue en haut', moins: '1 seconde', plus: '3 secondes, fesses serrées' },
+    ],
+    anim: 'hip-thrust',
+    variantes: [
+      { niv: '−', nom: 'Au sol (pont fessier)', anim: 'pont-fessier', consigne: 'Épaules au sol, même geste du bassin.' },
+      { niv: '=', nom: 'Standard', anim: 'hip-thrust' },
+      { niv: '+', nom: 'Sur une jambe', anim: 'hip-thrust-une-jambe', consigne: 'Une jambe tendue en l’air, l’autre pousse.' },
+    ],
+  },
+  {
+    id: 'chaise', nom: 'Chaise', axe: 'renfo', zone: 'bas', contraction: 'isometrique', ref: true,
+    muscles: ['Quadriceps'],
+    standards: { depart: 'Dos contre le mur.', atteindre: 'Cuisses horizontales, genoux à angle droit.', arrivee: 'Tenir le temps demandé, puis remonter.' },
+    consignes: ['Glisser le dos le long du mur.', 'Genoux au-dessus des chevilles.', 'Respirer normalement pendant la tenue.'],
+    securite: ['Arrêter si une douleur apparaît au genou.'],
+    erreur: 'Cuisses pas horizontales, ou mains posées sur les cuisses.',
+    parametres: [
+      { p: 'Durée de la tenue', moins: '15 à 20 s', plus: '45 s à 1 min' }, RECUP,
+      { p: 'Angle des genoux', moins: 'Moins descendu (genoux à 120°)', plus: 'Cuisses horizontales (90°)' },
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Medicine ball ou kettlebell posé sur les cuisses' },
+      { p: 'Appuis', moins: 'Deux jambes', plus: 'Une jambe tendue devant' },
+    ],
+    anim: 'chaise',
+    variantes: [
+      { niv: '=', nom: 'Deux jambes', anim: 'chaise' },
+      { niv: '+', nom: 'Sur une jambe', anim: 'chaise-une-jambe', consigne: 'Tendre une jambe devant, 20 secondes de chaque côté.' },
+    ],
+  },
+  {
+    id: 'broad-jump', nom: 'Broad jump (saut en longueur)', axe: 'renfo', zone: 'bas', contraction: 'pliometrique', ref: true,
+    muscles: ['Quadriceps', 'Fessiers', 'Mollets'],
+    standards: { depart: 'Debout, pieds joints.', atteindre: 'Sauter le plus loin possible vers l’avant.', arrivee: 'Réception pieds joints, en amortissant.' },
+    consignes: ['Fléchir, bras en arrière.', 'Lancer les bras vers l’avant et pousser fort.', 'Se réceptionner pieds joints, genoux fléchis, et se stabiliser.'],
+    securite: ['Réception souple, genoux dans l’axe. Espace libre devant.'],
+    erreur: 'Se réceptionner jambes tendues.',
+    parametres: [
+      TEMPS, RECUP,
+      { p: 'Distance', moins: 'Petits sauts', plus: 'Le plus loin possible' },
+      { p: 'Enchaînement', moins: 'Se stabiliser 2 s après chaque saut', plus: 'Sauts enchaînés sans pause' },
+    ],
+    anim: 'broad-jump',
+  },
+  {
+    id: 'high-jump', nom: 'High jump (saut d’obstacle)', axe: 'renfo', zone: 'bas', contraction: 'pliometrique', ref: true,
+    muscles: ['Mollets', 'Quadriceps'],
+    standards: { depart: 'Debout, pieds joints, devant un obstacle bas.', atteindre: 'Sauter par-dessus l’obstacle, genoux montés.', arrivee: 'Réception souple, on repart dans l’autre sens.' },
+    consignes: ['Petits sauts rebondis par-dessus l’obstacle.', 'Monter les genoux.', 'Choisir la hauteur de l’obstacle selon son niveau.'],
+    securite: ['Obstacle en mousse qui tombe si on le touche.'],
+    erreur: 'Se réceptionner talons d’abord.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Hauteur de l’obstacle', moins: 'Ligne au sol ou obstacle très bas', plus: 'Obstacle plus haut' },
+      { p: 'Direction', moins: 'D’avant en arrière', plus: 'Par-dessus sur le côté, ou sur un pied' },
+    ],
+    anim: 'high-jump',
+  },
+  {
+    id: 'planche', nom: 'Planche (gainage)', axe: 'renfo', zone: 'tronc', contraction: 'isometrique', ref: true,
+    muscles: ['Transverse', 'Abdominaux'],
+    standards: { depart: 'Sur les avant-bras et la pointe des pieds.', atteindre: 'Corps aligné : épaules, bassin, chevilles.', arrivee: 'Tenir le temps demandé.' },
+    consignes: ['Coudes sous les épaules.', 'Rentrer le nombril, serrer les fesses.', 'Regard vers le sol, respirer.'],
+    securite: ['Stop dès que le dos se creuse.'],
+    erreur: 'Le bassin trop haut ou qui tombe.',
+    parametres: [
+      { p: 'Durée de la tenue', moins: '15 à 20 s', plus: '45 s à 1 min et plus' }, RECUP,
+      { p: 'Appuis', moins: 'Sur les genoux', plus: 'Lever un bras et la jambe opposée (gainage dynamique)' },
+      { p: 'Mouvement', moins: 'Immobile', plus: 'Balancer le bassin, toucher l’épaule opposée' },
+      { p: 'Hauteur des pieds', moins: 'Pieds au sol', plus: 'Pieds sur un banc' },
+    ],
+    anim: 'planche',
+    variantes: [
+      { niv: '−', nom: 'Sur les genoux', anim: 'planche-genoux', consigne: 'Genoux au sol, corps aligné des épaules aux genoux.' },
+      { niv: '=', nom: 'Standard', anim: 'planche' },
+      { niv: '+', nom: 'Gainage dynamique', anim: 'gainage-dynamique', consigne: 'Lever un bras et la jambe opposée, sans que le bassin bouge.' },
+    ],
+  },
+  {
+    id: 'russian-twist', nom: 'Russian twist', axe: 'renfo', zone: 'tronc', contraction: 'dynamique', ref: true,
+    muscles: ['Obliques', 'Abdominaux'],
+    standards: { depart: 'Assis, buste penché en arrière, pieds suspendus.', atteindre: 'On pivote le buste pour toucher le sol d’un côté.', arrivee: 'Puis de l’autre côté.' },
+    consignes: ['Dos droit, buste à 45°.', 'Tourner les épaules, pas seulement les bras.', 'Toucher le sol à côté de la hanche.'],
+    securite: ['Garder le dos droit, ne pas l’arrondir.'],
+    erreur: 'Bouger seulement les bras.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Pieds', moins: 'Talons posés au sol', plus: 'Pieds suspendus' },
+      { p: 'Charge', moins: 'Mains vides', plus: 'Medicine ball, haltère ou kettlebell léger tenu à deux mains' },
+      { p: 'Inclinaison du buste', moins: 'Buste presque droit', plus: 'Buste plus penché en arrière' },
+    ],
+    anim: 'russian-twist',
+    variantes: [
+      { niv: '−', nom: 'Pieds au sol', anim: 'russian-twist-pieds-sol', consigne: 'Talons posés au sol.' },
+      { niv: '=', nom: 'Pieds suspendus', anim: 'russian-twist' },
+    ],
+  },
+
+  // =============================================================== GYMNASTIQUE / STREET WORKOUT
+  {
+    id: 'pompes', nom: 'Pompes', axe: 'street', zone: 'haut', contraction: 'dynamique', ref: true,
+    muscles: ['Pectoraux', 'Triceps'],
+    standards: { depart: 'Bras tendus, corps aligné.', atteindre: 'La poitrine touche le sol.', arrivee: 'On finit bras tendus.' },
+    consignes: ['Mains un peu plus larges que les épaules.', 'Coudes vers l’arrière (pas sur les côtés).', 'Le corps reste gainé comme une planche.'],
+    securite: ['Stop posture : dos qui se creuse, épaule qui monte vers l’oreille, douleur.'],
+    erreur: 'Le ventre touche le sol avant la poitrine.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Hauteur des mains', moins: 'Mains sur un banc ou une table', plus: 'Mains au sol' },
+      { p: 'Hauteur des pieds', moins: 'Genoux au sol', plus: 'Pieds sur un banc' },
+      { p: 'Écartement des mains', moins: 'Mains larges', plus: 'Mains serrées (plus de triceps)' },
+      { p: 'Explosivité', moins: 'Remontée lente', plus: 'Pompes claquées' },
+    ],
+    anim: 'pompe',
+    variantes: [
+      { niv: '1', nom: 'Mains surélevées', anim: 'pompe-mains-banc', consigne: 'Mains sur un banc : plus facile.' },
+      { niv: '1', nom: 'Sur les genoux', anim: 'pompe-genoux', consigne: 'Genoux au sol, corps aligné des épaules aux genoux.' },
+      { niv: '2', nom: 'Au sol', anim: 'pompe' },
+      { niv: '3', nom: 'Pieds surélevés', anim: 'pompe-pieds-banc', consigne: 'Pieds sur un banc : plus de poids sur les bras.' },
+      { niv: '3', nom: 'Pompes claquées', anim: 'pompe-claquee', consigne: 'Pousser fort pour décoller les mains et claquer.' },
+    ],
+  },
+  {
+    id: 'body-rows', nom: 'Body rows (tirage sous une table)', axe: 'street', zone: 'haut', contraction: 'dynamique', ref: true,
+    muscles: ['Dorsaux', 'Biceps'],
+    standards: { depart: 'Allongé sous une table solide, mains au bord du plateau, bras tendus.', atteindre: 'La poitrine touche le plateau.', arrivee: 'On finit bras tendus.' },
+    consignes: ['Talons au sol, corps gainé.', 'Tirer les coudes vers l’arrière, serrer les omoplates.', 'Redescendre lentement.'],
+    securite: ['Table lourde et stable, qui ne peut pas basculer : vérifiée par le professeur. Si besoin, un camarade s’assoit dessus.'],
+    erreur: 'Le bassin qui tombe pendant le tirage.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Position des jambes', moins: 'Genoux fléchis, pieds à plat', plus: 'Jambes tendues, puis talons sur un banc' },
+      { p: 'Inclinaison du corps', moins: 'Corps plus vertical (table plus haute)', plus: 'Corps horizontal' },
+      { p: 'Tenue en haut', moins: 'Pas de pause', plus: 'Pause de 2 s, poitrine au plateau' },
+    ],
+    anim: 'body-row',
+    variantes: [
+      { niv: '1', nom: 'Jambes fléchies', anim: 'body-row-flechi', consigne: 'Pieds à plat, genoux fléchis : plus facile.' },
+      { niv: '2', nom: 'Jambes tendues', anim: 'body-row' },
+      { niv: '3', nom: 'Jambes surélevées', anim: 'body-row-pieds-banc', consigne: 'Talons sur un banc : corps horizontal.' },
+    ],
+  },
+  {
+    id: 'dips', nom: 'Triceps dips', axe: 'street', zone: 'haut', contraction: 'dynamique', ref: true,
+    muscles: ['Triceps', 'Pectoraux'],
+    standards: { depart: 'Mains sur un banc derrière soi, bras tendus.', atteindre: 'L’épaule descend sous le coude.', arrivee: 'On finit bras tendus.' },
+    consignes: ['Doigts vers l’avant, mains largeur d’épaules.', 'Les fesses frôlent le banc.', 'Coudes vers l’arrière.'],
+    securite: ['Banc ou table solide. Ne pas descendre plus bas si l’épaule fait mal.'],
+    erreur: 'Bouger avec les jambes au lieu des bras.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Position des jambes', moins: 'Genoux fléchis, pieds près du banc', plus: 'Jambes tendues, puis talons sur un 2e banc' },
+      { p: 'Amplitude', moins: 'Descendre à mi-hauteur', plus: 'Épaule sous le coude' },
+      { p: 'Charge', moins: 'Poids du corps', plus: 'Medicine ball ou haltère posé sur les cuisses (jambes tendues)' },
+    ],
+    anim: 'dips',
+    variantes: [
+      { niv: '1', nom: 'Jambes fléchies', anim: 'dips-flechi', consigne: 'Pieds à plat près du banc.' },
+      { niv: '2', nom: 'Jambes tendues', anim: 'dips' },
+      { niv: '3', nom: 'Jambes surélevées', anim: 'dips-pieds-banc', consigne: 'Talons sur un deuxième banc.' },
+    ],
+  },
+  {
+    id: 'pike-push-up', nom: 'Pike push-up', axe: 'street', zone: 'haut', contraction: 'dynamique', ref: true,
+    muscles: ['Épaules', 'Triceps'],
+    standards: { depart: 'Bras tendus, hanches hautes (corps en V à l’envers).', atteindre: 'La tête touche le sol.', arrivee: 'On finit bras tendus.' },
+    consignes: ['Mains et pieds au sol, fesses vers le plafond.', 'Plier les bras : la tête descend devant les mains.', 'Pousser pour remonter.'],
+    securite: ['Descendre doucement : la tête frôle le sol, elle ne tape pas.'],
+    erreur: 'Les hanches qui descendent (ça devient une pompe).',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Hauteur des pieds', moins: 'Pieds au sol', plus: 'Pieds sur un banc bas' },
+      { p: 'Amplitude', moins: 'Descendre à mi-hauteur', plus: 'La tête frôle le sol' },
+      { p: 'Préparation', moins: 'Pompes sur les genoux', plus: 'Appui tendu renversé au mur' },
+    ],
+    anim: 'pike',
+    variantes: [
+      { niv: '1', nom: 'Pieds au sol', anim: 'pike' },
+      { niv: '2', nom: 'Pieds sur un banc', anim: 'pike-pieds-banc', consigne: 'Les pieds sur un banc : plus de poids sur les épaules.' },
+    ],
+  },
+  {
+    id: 'atr', nom: 'Appui tendu renversé au mur', axe: 'street', zone: 'haut', contraction: 'isometrique', ref: true,
+    muscles: ['Épaules', 'Triceps', 'Gainage'],
+    standards: { depart: 'Face au mur, en appui sur les mains.', atteindre: 'Corps aligné à la verticale, bras tendus.', arrivee: 'Tenir, puis redescendre en contrôlant.' },
+    consignes: ['Bras tendus, mains écartées largeur d’épaules.', 'Regarder entre ses mains.', 'Serrer les fesses et le ventre.'],
+    securite: ['Tapis au pied du mur, rien autour. Redescendre une jambe après l’autre.'],
+    erreur: 'Bras fléchis ou dos très creusé.',
+    parametres: [
+      { p: 'Durée de la tenue', moins: '5 s', plus: '20 à 30 s' }, RECUP,
+      { p: 'Position', moins: 'Face au mur, pieds à mi-hauteur', plus: 'Face au mur, mains près du mur ; puis dos au mur' },
+      { p: 'Mouvement', moins: 'Immobile', plus: 'Toucher l’épaule avec une main, en restant gainé' },
+    ],
+    anim: 'atr-face-mur',
+    variantes: [
+      { niv: '1', nom: 'Face au mur', anim: 'atr-face-mur', consigne: 'Monter les pieds le long du mur.' },
+      { niv: '2', nom: 'Dos au mur', anim: 'atr-dos-mur', consigne: 'Lancer les jambes, les talons touchent le mur, tenir 10 secondes.' },
+    ],
+  },
+  {
+    id: 'planche-laterale', nom: 'Planche latérale', axe: 'street', zone: 'tronc', contraction: 'isometrique',
+    muscles: ['Obliques', 'Transverse'],
+    standards: { depart: 'Sur le côté, en appui sur un avant-bras.', atteindre: 'Bassin décollé, corps aligné.', arrivee: 'Tenir, puis changer de côté.' },
+    consignes: ['Coude sous l’épaule.', 'Pieds l’un sur l’autre (ou l’un devant l’autre).', 'Pousser le bassin vers le haut.'],
+    securite: ['Stop si l’épaule fait mal.'],
+    erreur: 'Le bassin qui tombe.',
+    parametres: [
+      { p: 'Durée de la tenue', moins: '15 s par côté', plus: '45 s par côté' }, RECUP,
+      { p: 'Appuis', moins: 'Genou du dessous au sol', plus: 'Bras tendu (main au sol), ou jambe du dessus levée' },
+      { p: 'Mouvement', moins: 'Immobile', plus: 'Descendre et remonter le bassin' },
+    ],
+    anim: 'planche-laterale',
+  },
+  {
+    id: 'hollow-body', nom: 'Hollow body', axe: 'street', zone: 'tronc', contraction: 'isometrique',
+    muscles: ['Abdominaux', 'Transverse'],
+    standards: { depart: 'Allongé sur le dos, bras au-dessus de la tête.', atteindre: 'Épaules et jambes décollées, bas du dos collé au sol.', arrivee: 'Tenir le temps demandé.' },
+    consignes: ['Plaquer le bas du dos au sol.', 'Décoller les épaules et les jambes tendues.', 'Le corps forme une banane.'],
+    securite: ['Si le bas du dos décolle : monter les jambes plus haut ou plier les genoux.'],
+    erreur: 'Le bas du dos qui se creuse.',
+    parametres: [
+      { p: 'Durée de la tenue', moins: '10 à 15 s', plus: '30 à 45 s' }, RECUP,
+      { p: 'Jambes', moins: 'Genoux fléchis au-dessus des hanches', plus: 'Jambes tendues, près du sol' },
+      { p: 'Bras', moins: 'Le long du corps', plus: 'Tendus au-dessus de la tête' },
+      { p: 'Mouvement', moins: 'Immobile', plus: 'Se balancer d’avant en arrière (hollow rock)' },
+    ],
+    anim: 'hollow-body',
+    variantes: [
+      { niv: '1', nom: 'Genoux fléchis', anim: 'hollow-groupe', consigne: 'Genoux pliés au-dessus des hanches, bras le long du corps.' },
+      { niv: '2', nom: 'Bras et jambes tendus', anim: 'hollow-body' },
+    ],
+  },
+  {
+    id: 'jambes-equilibre', nom: 'Jambes en équilibre', axe: 'street', zone: 'bas', contraction: 'dynamique',
+    muscles: ['Quadriceps', 'Fessiers'],
+    standards: { depart: 'Debout.', atteindre: 'Selon le niveau : assis sur le banc, fente bulgare, chaise sur une jambe.', arrivee: 'Retour debout sans perdre l’équilibre.' },
+    consignes: ['Niveau 1 : squat sur un banc.', 'Niveau 2 : fente bulgare (pied arrière sur le banc).', 'Niveau 3 : chaise sur une jambe, 20 secondes.'],
+    securite: ['Banc stable, mur à portée de main.'],
+    erreur: 'Perdre l’alignement genou - pied.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Appuis', moins: 'Deux jambes, une main au mur', plus: 'Une seule jambe, sans appui' },
+      { p: 'Hauteur du banc', moins: 'Banc haut (on descend moins)', plus: 'Banc bas' },
+    ],
+    anim: 'box-squat',
+    variantes: [
+      { niv: '1', nom: 'Squat sur banc', anim: 'box-squat' },
+      { niv: '2', nom: 'Fente bulgare', anim: 'fente-bulgare', lien: 'fente-bulgare' },
+      { niv: '3', nom: 'Chaise sur une jambe', anim: 'chaise-une-jambe', lien: 'chaise' },
+    ],
+  },
+];
+
+// Les 3 mobiles d'entraînement (fiche APSA académique, situation révélatrice).
+export const MOBILES = [
+  {
+    id: 'performance', nom: 'Performance', couleur: '#f43f5e', but: 'Gagner en puissance et en explosivité.',
+    intensite: 'Élevée : le maximum de répétitions sur chaque exercice. On cherche à augmenter la charge.',
+    volume: '6 à 10 exercices, au moins 3 séries.',
+    recup: 'Effort = récupération (30 s / 30 s). 2 min entre les séries.',
+    autres: 'Exercices pliométriques (sauts), dynamiques et stato-dynamiques. On peut cibler les muscles de son sport.',
+  },
+  {
+    id: 'sante', nom: 'Perte de poids / santé', couleur: '#22c55e', but: 'Se tonifier, se remettre en forme.',
+    intensite: 'Faible : à son rythme. On cherche à alléger la charge.',
+    volume: 'Au moins 8 exercices. Au moins 3 séries si moins de 10 exercices, au moins 2 sinon.',
+    recup: 'Effort plus long que la récupération (30 s / 20 s maximum). 2 à 3 min entre les séries.',
+    autres: 'Contractions à charge constante et isométriques. Équilibre entre les 4 familles d’exercices.',
+  },
+  {
+    id: 'convivialite', nom: 'Convivialité', couleur: '#a78bfa', but: 'Entretenir sa condition physique, ensemble.',
+    intensite: 'Modérée : rythme imposé ou changements de rythme.',
+    volume: '10 à 12 exercices, au moins 2 séries.',
+    recup: 'Effort plus long que la récupération, ou égal. 2 min entre les séries.',
+    autres: 'Exercices variés, en binôme ou synchronisés. Équilibre entre les 4 familles d’exercices.',
+  },
+];
+
+// Ce qu'on peut faire varier dans une séance (fiche APSA : durée / répétitions, intensité, récupération, matériel, organisation).
+export const PARAMETRES_SEANCE = [
+  ['Durée ou répétitions', '20 s, 30 s, 40 s… ou 6, 10, 15 répétitions.'],
+  ['Intensité', 'À son rythme, rythme imposé, le plus vite possible.'],
+  ['Récupération', 'Entre deux exercices (10 s à 1 min) et entre deux séries (2 à 3 min).'],
+  ['Volume', 'Nombre d’exercices et nombre de séries.'],
+  ['Charge et matériel', 'Poids du corps, haltères, kettlebells, medicine balls, banc, corde.'],
+  ['Organisation', 'Seul, en binôme, en atelier, en circuit.'],
+];
+
+// Formats d'effort (minuteur « Mon circuit »).
+export const FORMATS = [
+  { id: '30-30', nom: '30 / 30', effort: 30, recup: 30, tours: 3, info: '30 s d’effort, 30 s de récupération : effort égal à la récupération.' },
+  { id: '40-20', nom: '40 / 20', effort: 40, recup: 20, tours: 3, info: '40 s d’effort, 20 s de récupération : plus intense.' },
+  { id: '30-20', nom: '30 / 20', effort: 30, recup: 20, tours: 3, info: '30 s d’effort, 20 s de récupération.' },
+  { id: 'tabata', nom: 'Tabata', effort: 20, recup: 10, tours: 8, info: '20 s d’effort, 10 s de récupération, 8 tours.' },
+  { id: 'emom', nom: 'EMOM', effort: 60, recup: 0, tours: 3, emom: true, info: 'Toutes les minutes : on fait ses répétitions, le temps qui reste dans la minute sert de récupération.' },
+  { id: 'amrap', nom: 'AMRAP', effort: 300, recup: 0, tours: 1, amrap: true, info: 'Le plus de tours possible du circuit pendant le temps donné. On compte ses tours.' },
+];
+
+export const SECURITE = {
+  regles: [
+    'Échauffement obligatoire avant tout effort.',
+    'Chacun choisit son niveau et peut le changer pendant la séance.',
+    'Réceptions de saut souples, genoux dans l’axe des pieds.',
+    'Espace dégagé autour de chaque atelier : pas de sac ni de bouteille au sol dans les zones de saut.',
+    'Charges légères (haltères, kettlebells, medicine balls) que l’on contrôle jusqu’à la dernière répétition. Jamais de dos arrondi sous une charge.',
+    'Les charges se posent au sol, elles ne se lâchent pas.',
+    'Body rows : seulement sous une table lourde et stable, vérifiée par le professeur.',
+    'Boire à chaque rotation.',
+  ],
+  stop: 'Le juge lève la main et dit « stop posture » dès qu’un dos s’arrondit, qu’une épaule monte vers l’oreille ou qu’une douleur apparaît.',
+  malaise: 'Malaise, douleur ou essoufflement anormal : arrêt immédiat et on prévient le professeur.',
+};
+
+export const POULS = {
+  pouls: 'Deux doigts sur le poignet ou sur le cou, compter les battements pendant 15 secondes, multiplier par 4.',
+  rpe: [
+    [1, 'Très facile'], [2, 'Facile'], [3, 'Modéré'], [4, 'Un peu dur'], [5, 'Dur'],
+    [6, 'Dur +'], [7, 'Très dur'], [8, 'Très très dur'], [9, 'Presque maximal'], [10, 'Effort maximal'],
+  ],
+};
