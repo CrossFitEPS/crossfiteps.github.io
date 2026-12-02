@@ -271,6 +271,10 @@ function pageHTML(p, donnees = {}, lecture = false) {
       const v = donnees[b.id] ?? '';
       return `<div class="cf-bloc"><h3>${esc(b.label)}</h3>${lecture ? `<p class="cf-lu">${v ? esc(v) : '<span class="muted">—</span>'}</p>` : `<textarea name="${b.id}" rows="3" maxlength="1500">${esc(v)}</textarea>`}</div>`;
     }
+    if (b.type === 'pouls') {   // une seule valeur de pouls (ex. pouls au repos), avec le calcul × 4
+      const v = donnees[b.id] ?? '';
+      return `<div class="cf-bloc cf-ligne"><b>${esc(b.label)}</b><span class="cf-cell" data-l="Battements en 15 s">${champ({ type: 'pouls', label: b.label }, v, b.id, lecture)}</span>${b.aide ? `<small class="muted">${esc(b.aide)}</small>` : ''}</div>`;
+    }
     const t = donnees[b.id] || {};
     return `<div class="cf-bloc">${b.titre ? `<h3>${esc(b.titre)}</h3>` : ''}
       <div class="cf-table" style="--cols:${b.colonnes.length}">
@@ -286,6 +290,7 @@ function lireForm(form, p) {
   const fd = new FormData(form);
   for (const b of p.blocs) {
     if (b.type === 'texte') { const v = (fd.get(b.id) || '').trim(); if (v) out[b.id] = v; continue; }
+    if (b.type === 'pouls') { const v = (fd.get(b.id) || '').toString().trim(); if (v) out[b.id] = Math.max(0, Math.min(80, Number(v) || 0)); continue; }
     const t = {};
     b.lignes.forEach((_, i) => {
       const row = {};

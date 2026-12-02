@@ -7,6 +7,7 @@
 //      types de colonne : 'exercice' (texte avec la liste des exercices proposée), 'niveau' (− = +), 'rpe' (1 à 10),
 //      'pouls' (battements en 15 s, affiche × 4), 'texte'.
 //  - { type: 'texte', id, label }  (zone de texte libre)
+//  - { type: 'pouls', id, label, aide? }  (une seule valeur : battements en 15 s, avec le calcul × 4)
 
 export const PAGES = [
   {
@@ -15,6 +16,8 @@ export const PAGES = [
     sous: 'Mon carnet d’exploration',
     consigne: 'Après chaque atelier, note l’exercice, ton niveau (− facile, = standard, + difficile), ton RPE (effort ressenti de 1 à 10) et, quand on te le demande, ton pouls sur 15 s (× 4 = battements par minute).',
     blocs: [
+      // ajouté le 02/12/2026 (demande de Gabin) : apprendre à prendre son pouls dès le début de la séance
+      { type: 'pouls', id: 'pouls-repos', label: 'Pouls au repos', aide: 'Compte tes battements pendant 15 s (deux doigts sur le poignet ou le cou).' },
       {
         type: 'tableau', id: 'ateliers',
         colonnes: [

@@ -535,3 +535,8 @@ body.timer-on { overflow: hidden; }
 .cf-vierge { border: 2px dashed color-mix(in srgb, var(--fc) 55%, var(--line2)); }
 .cf-vierge-tete { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
 .cf-vierge-tete h2 small { font-size: 13px; font-weight: 600; }
+
+/* une seule valeur sur une ligne (ex. pouls au repos) */
+.cf-ligne { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; }
+.cf-ligne > b { font-size: 16px; }
+.cf-ligne .cf-cell::before { content: none; }
