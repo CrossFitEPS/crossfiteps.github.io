@@ -605,3 +605,6 @@ body.timer-on { overflow: hidden; }
 .mp-res b { color: #f43f5e; font-size: 24px; }
 .fab-coeur.ouvert { transform: scale(.92); box-shadow: 0 0 0 4px #f43f5e55, 0 8px 24px rgba(244, 63, 94, .45); }
 @keyframes mp-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* iPad : pas de zoom quand on touche 2 fois vite un bouton (+ / −, pavé du code…) ; le zoom à 2 doigts reste possible */
+button, a, input, select, label, summary, .chip { touch-action: manipulation; }
