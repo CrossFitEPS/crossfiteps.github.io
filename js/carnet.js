@@ -412,7 +412,27 @@ export async function pageAdmin(vue, id) {
     app.innerHTML = `
       <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <a href="#/admin">Carnets des élèves</a> › <span>${esc(p.titre)}</span></nav>
       <div class="page-head page-enter"><div><h1>${esc(p.titre)}</h1><p>${remplis.length} élève(s) sur ${eleves.length} ont rempli cette page.</p></div></div>
+      <nav class="filters static ad-sauts"><a class="chip on" href="#fiche-vierge">📄 Fiche vierge</a>${remplis.length ? '<a class="chip" href="#fiches-eleves">👥 Fiches des élèves</a>' : ''}</nav>
+      <form class="panel cf-page cf-vierge page-enter" id="fiche-vierge" autocomplete="off">
+        <div class="cf-vierge-tete"><h2>Fiche vierge <small class="muted">(exemple à montrer : rien n’est enregistré)</small></h2><button type="button" class="chip" id="cf-vider">🧽 Effacer</button></div>
+        <p class="muted small">${esc(p.sous)}</p>
+        <label class="cf-date"><span>Date</span><input type="date" name="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+        <p class="cf-consigne">${esc(p.consigne)}</p>
+        ${pageHTML(p, {})}
+        <datalist id="cf-exos">${EX_NOMS.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      </form>
+      <div class="section-title" id="fiches-eleves"><h2>Fiches des élèves</h2></div>
       ${remplis.map(e => `<section class="panel cf-page"><h2><a href="#/admin/eleve/${e.id}">${esc(e.prenom)} ${esc(e.nom)}</a></h2><p class="muted small">Date : ${esc(e.pages[p.id].donnees.date || '—')}</p>${pageHTML(p, e.pages[p.id].donnees, true)}</section>`).join('') || '<p class="muted">Personne pour l’instant.</p>'}`;
+    // fiche vierge : on peut la remplir pour montrer, le ×4 du pouls marche, mais rien n'est envoyé
+    const vierge = $('#fiche-vierge');
+    vierge.onsubmit = ev => ev.preventDefault();
+    vierge.addEventListener('input', ev => {
+      const x4 = ev.target.closest('.pouls-in')?.querySelector('[data-x4]');
+      if (x4) x4.textContent = ev.target.value ? `= ${Number(ev.target.value) * 4}/min` : '';
+    });
+    $('#cf-vider').onclick = () => { vierge.reset(); vierge.querySelectorAll('[data-x4]').forEach(x => (x.textContent = '')); };
+    // liens internes de la page (ne pas changer l'adresse #/admin/…)
+    app.querySelectorAll('.ad-sauts a').forEach(a => (a.onclick = ev => { ev.preventDefault(); document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     return;
   }
   // liste
@@ -422,7 +442,7 @@ export async function pageAdmin(vue, id) {
     ${barreGroupe()}
     ${boutonsCompte()}
     <div class="section-title"><h2>Par page</h2></div>
-    <div class="grid info-grid">${PAGES.map(p => `<a class="info-card" href="#/admin/page/${p.id}"><span class="ico">📄</span><div><h3>${esc(p.titre)}</h3><p>${eleves.filter(e => e.pages[p.id]).length} / ${eleves.length} remplie(s)</p></div></a>`).join('')}</div>
+    <div class="grid info-grid">${PAGES.map(p => `<a class="info-card" href="#/admin/page/${p.id}"><span class="ico">📄</span><div><h3>${esc(p.titre)}</h3><p>Fiche vierge · ${eleves.filter(e => e.pages[p.id]).length} / ${eleves.length} remplie(s)</p></div></a>`).join('')}</div>
     <div class="section-title"><h2>Par élève</h2><input class="ad-search" id="ad-q" type="search" placeholder="Chercher un élève…" aria-label="Chercher un élève"></div>
     <div class="ad-list" id="ad-list">${eleves.map(e => `<a class="ad-row" href="#/admin/eleve/${e.id}" data-k="${esc((e.prenom + ' ' + e.nom).toLowerCase())}"><b>${esc(e.nom)} ${esc(e.prenom)}</b><span>${Object.keys(e.pages).length} page(s) · connexion ${date(e.connexion)}</span><span class="arrow">›</span></a>`).join('') || '<p class="muted">Aucun élève inscrit pour l’instant.</p>'}</div>`;
   brancherCompte(() => pageAdmin());

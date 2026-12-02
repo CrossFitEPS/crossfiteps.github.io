@@ -530,3 +530,8 @@ body.timer-on { overflow: hidden; }
 .auth-msg.ok { color: #86efac; }
 .cf-proprio { color: #86efac; }
 @media (max-width: 720px) { .tab-groupe { top: 92px; } }
+
+/* fiche vierge (espace professeur) */
+.cf-vierge { border: 2px dashed color-mix(in srgb, var(--fc) 55%, var(--line2)); }
+.cf-vierge-tete { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+.cf-vierge-tete h2 small { font-size: 13px; font-weight: 600; }
