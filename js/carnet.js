@@ -170,8 +170,14 @@ export function pageConnexion() {
       <form class="panel auth-form" id="auth-form" autocomplete="off">
         <label><span>Prénom</span><input name="prenom" required maxlength="40" autocomplete="off" autocapitalize="words"></label>
         <label><span>Nom de famille</span><input name="nom" required maxlength="40" autocomplete="off" autocapitalize="words"></label>
-        <label><span>Code PIN <small class="muted">(4 chiffres)</small></span><input name="mdp" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="pin-in" required maxlength="4" placeholder="• • • •"></label>
-        <label class="auth-confirm" hidden><span>Retape ton code PIN</span><input name="mdp2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="pin-in" maxlength="4" placeholder="• • • •"></label>
+        <label><span>Code PIN <small class="muted">(4 chiffres)</small></span><input name="mdp" type="password" inputmode="none" readonly autocomplete="off" class="pin-in" required maxlength="4" placeholder="• • • •"></label>
+        <label class="auth-confirm" hidden><span>Retape ton code PIN</span><input name="mdp2" type="password" inputmode="none" readonly autocomplete="off" class="pin-in" maxlength="4" placeholder="• • • •"></label>
+        <div class="pinpad" id="pinpad" hidden role="group" aria-label="Pavé numérique du code PIN">
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-chiffre="${n}">${n}</button>`).join('')}
+          <button type="button" data-efface aria-label="Effacer le dernier chiffre">⌫</button>
+          <button type="button" data-chiffre="0">0</button>
+          <button type="button" data-ferme aria-label="Fermer le pavé">✓</button>
+        </div>
         <button type="button" class="linkish auth-ancien" id="auth-ancien">J’ai encore un ancien mot de passe</button>
         ${groupe.length ? '' : '<label class="auth-check"><input type="checkbox" name="longue"><span>Rester connecté sur cet appareil <small class="muted">(seulement sur ta tablette ou ton téléphone personnel, jamais sur une tablette du lycée)</small></span></label>'}
         <button type="submit" class="seq-go auth-go">Se connecter</button>
@@ -198,17 +204,56 @@ export function pageConnexion() {
   const pin = on => {
     ancien = !on;
     const i = form.mdp;
-    i.maxLength = on ? 4 : 72; i.inputMode = on ? 'numeric' : 'text'; i.placeholder = on ? '• • • •' : 'ancien mot de passe';
+    i.maxLength = on ? 4 : 72; i.inputMode = on ? 'none' : 'text'; i.readOnly = on; i.placeholder = on ? '• • • •' : 'ancien mot de passe';
+    if (!on) fermerPad();
     i.closest('label').querySelector('span').innerHTML = on ? 'Code PIN <small class="muted">(4 chiffres)</small>' : 'Ancien mot de passe';
     $('#auth-ancien').textContent = on ? 'J’ai encore un ancien mot de passe' : 'Revenir au code PIN';
   };
-  $('#auth-ancien').onclick = () => { pin(ancien); form.mdp.value = ''; form.mdp.focus(); };
-  // seulement des chiffres dans les codes ; connexion automatique dès le 4e chiffre (gain de temps en classe)
-  for (const i of [form.mdp, form.mdp2]) i.addEventListener('input', () => {
+  $('#auth-ancien').onclick = () => { pin(ancien); form.mdp.value = ''; if (ancien) form.mdp.focus(); else ouvrirPad(form.mdp); };
+  // ---- pavé numérique du site (les iPad ouvrent sinon le clavier complet pour un champ de code)
+  const pad = $('#pinpad');
+  let cible = null;
+  const ouvrirPad = i => {
     if (ancien && i === form.mdp) return;
-    i.value = i.value.replace(/\D/g, '').slice(0, 4);
-    if (mode === 'connexion' && i === form.mdp && i.value.length === 4 && form.prenom.value.trim() && form.nom.value.trim()) form.requestSubmit();
+    cible = i;
+    for (const x of [form.mdp, form.mdp2]) x.classList.toggle('pin-actif', x === i);
+    i.closest('label').after(pad);            // le pavé se place juste sous la case qu'on remplit
+    pad.hidden = false;
+    document.activeElement && document.activeElement.blur && document.activeElement.blur();   // ferme le clavier du prénom / nom
+  };
+  function fermerPad() { pad.hidden = true; cible = null; for (const x of [form.mdp, form.mdp2]) x.classList.remove('pin-actif'); }
+  const vibre = () => { try { navigator.vibrate && navigator.vibrate(12); } catch { /* */ } };
+  const taper = c => {
+    if (!cible) return;
+    if (c === 'efface') cible.value = cible.value.slice(0, -1);
+    else if (cible.value.length < 4) cible.value += c;
+    vibre();
+    if (cible.value.length < 4 || c === 'efface') return;
+    // 4 chiffres : on passe à la suite
+    if (mode === 'inscription' && cible === form.mdp) { ouvrirPad(form.mdp2); return; }
+    fermerPad();
+    if (form.prenom.value.trim() && form.nom.value.trim()) form.requestSubmit();
+  };
+  for (const i of [form.mdp, form.mdp2]) {
+    i.addEventListener('pointerdown', ev => { if (ancien && i === form.mdp) return; ev.preventDefault(); ouvrirPad(i); });
+    i.addEventListener('focus', () => { if (!(ancien && i === form.mdp)) ouvrirPad(i); });
+  }
+  pad.addEventListener('pointerdown', ev => ev.preventDefault());   // le doigt sur le pavé ne fait rien perdre
+  pad.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.chiffre !== undefined) taper(b.dataset.chiffre);
+    else if (b.hasAttribute('data-efface')) taper('efface');
+    else fermerPad();
   });
+  // ordinateur : on peut aussi taper les chiffres au clavier
+  form.addEventListener('keydown', ev => {
+    if (!cible) return;
+    if (/^[0-9]$/.test(ev.key)) { ev.preventDefault(); taper(ev.key); }
+    else if (ev.key === 'Backspace') { ev.preventDefault(); taper('efface'); }
+    else if (ev.key === 'Escape') fermerPad();
+  });
+  // fermer le pavé quand on touche le prénom ou le nom
+  for (const i of [form.prenom, form.nom]) i.addEventListener('focus', fermerPad);
   app.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => setMode(b.dataset.tab)));
   form.onsubmit = async ev => {
     ev.preventDefault();
@@ -218,7 +263,7 @@ export function pageConnexion() {
     const msg = $('#auth-msg');
     if (!prenom || !nom) { msg.textContent = 'Écris ton prénom et ton nom.'; return; }
     if (!ancien && !/^\d{4}$/.test(mdp)) { msg.textContent = 'Le code PIN, c’est 4 chiffres.'; return; }
-    if (mode === 'inscription' && mdp !== fd.get('mdp2')) { msg.textContent = 'Les deux codes ne sont pas pareils.'; form.mdp2.value = ''; form.mdp2.focus(); return; }
+    if (mode === 'inscription' && mdp !== fd.get('mdp2')) { msg.textContent = 'Les deux codes ne sont pas pareils : retape-le.'; form.mdp2.value = ''; ouvrirPad(form.mdp2); return; }
     const btn = form.querySelector('.auth-go');
     btn.disabled = true; msg.textContent = '…';
     try {
@@ -232,7 +277,8 @@ export function pageConnexion() {
     } catch (e) {
       btn.disabled = false;
       msg.textContent = e.message;
-      form.mdp.value = ''; form.mdp.focus();
+      form.mdp.value = ''; if (mode === 'inscription') form.mdp2.value = '';
+      if (ancien) form.mdp.focus(); else ouvrirPad(form.mdp);
     }
   };
 }

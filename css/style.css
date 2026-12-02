@@ -575,3 +575,14 @@ body.timer-on { overflow: hidden; }
 .auth-form input.pin-in::placeholder { letter-spacing: .3em; }
 .auth-ancien { justify-self: start; background: none; border: 0; padding: 6px 0; color: var(--muted); text-decoration: underline; font-size: 14px; min-height: 44px; }
 .auth-ancien[hidden] { display: none; }
+
+/* pavé numérique du code PIN (à la place du clavier de la tablette) */
+.pinpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; padding: 12px; background: var(--bg2); border: 1px solid var(--line2); border-radius: 18px; animation: pad-in .18s ease-out; }
+.pinpad[hidden] { display: none; }
+.pinpad button { height: 64px; border-radius: 16px; border: 1px solid var(--line2); background: var(--card); font: 800 28px var(--font); color: var(--text); touch-action: manipulation; transition: transform .08s, background .08s; }
+.pinpad button:active { transform: scale(.94); background: color-mix(in srgb, var(--fc) 30%, var(--card)); }
+.pinpad [data-efface] { font-size: 24px; color: var(--muted); }
+.pinpad [data-ferme] { background: color-mix(in srgb, var(--fc) 22%, var(--card)); border-color: var(--fc); }
+.auth-form input.pin-in { cursor: pointer; caret-color: transparent; }
+.auth-form input.pin-actif { outline: 3px solid var(--fc); border-color: var(--fc); }
+@keyframes pad-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
