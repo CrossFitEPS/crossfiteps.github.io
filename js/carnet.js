@@ -370,11 +370,19 @@ function brancherCircuits(form) {
 // Pouls : on garde TOUJOURS le nombre tapé par l'élève (bug du 02/12/2026 : tout ce qui dépassait 80 était remplacé
 // par 80 sans prévenir, alors que plusieurs élèves avaient tapé leur pouls par minute). Au-dessus de 60 en 15 s
 // (= 240/min, impossible), c'est sûrement un pouls par minute : on le signale au lieu de le modifier.
+// « 20+ » (texte) = au moins 20 en 15 s : valeurs refaites par Gabin pour les fiches touchées par ce bug (80 → 20+).
 const POULS_15S_MAX = 60;
-const poulsNombre = v => { const n = Math.round(Number(v)); return v !== '' && v !== null && v !== undefined && Number.isFinite(n) && n >= 0 ? Math.min(n, 300) : null; };
+const poulsNombre = v => {
+  if (v === '' || v === null || v === undefined) return null;
+  const plus = /^\s*(\d{1,3})\s*\+\s*$/.exec(String(v));
+  if (plus) return `${Math.min(Number(plus[1]), 300)}+`;
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, 300) : null;
+};
 function poulsAide(v) {
   const n = poulsNombre(v);
   if (n === null) return '';
+  if (typeof n === 'string') return `= plus de ${parseInt(n, 10) * 4}/min`;
   if (n > POULS_15S_MAX) return `⚠️ ${n} en 15 s, c'est impossible : si c'est ton pouls par minute, tape ${Math.round(n / 4)}`;
   return `= ${n * 4}/min`;
 }
@@ -385,14 +393,16 @@ function champ(col, val, nomChamp, lecture, ligne = 0) {
   if (col.type === 'circuit') return celluleCircuit(v, nomChamp, lecture);
   if (col.type === 'vide') return '';
   if (lecture) {
-    if (col.type === 'pouls' && v !== '') return Number(v) > POULS_15S_MAX
-      ? `${esc(v)} <small class="muted">(sûrement déjà par minute)</small>`
-      : `${esc(v)} <small class="muted">(${Number(v) * 4}/min)</small>`;
+    if (col.type === 'pouls' && v !== '') return /\+/.test(String(v))
+      ? `${esc(v)} <small class="muted">(plus de ${parseInt(v, 10) * 4}/min)</small>`
+      : Number(v) > POULS_15S_MAX
+        ? `${esc(v)} <small class="muted">(sûrement déjà par minute)</small>`
+        : `${esc(v)} <small class="muted">(${Number(v) * 4}/min)</small>`;
     return v === '' ? '<span class="muted">—</span>' : esc(v);
   }
   if (col.type === 'niveau') return `<div class="niv-pick" role="radiogroup" aria-label="${esc(col.label)}">${['−', '=', '+'].map(n => `<label><input type="radio" name="${nomChamp}" value="${n}" ${v === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>`;
   if (col.type === 'rpe') return `<select name="${nomChamp}" aria-label="${esc(col.label)}"><option value=""></option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option ${String(v) === String(n) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-  if (col.type === 'pouls') return `<div class="pouls-in"><input name="${nomChamp}" type="number" inputmode="numeric" min="0" max="300" value="${esc(v)}" aria-label="${esc(col.label)}"><small class="muted" data-x4>${poulsAide(v)}</small></div>`;
+  if (col.type === 'pouls') return `<div class="pouls-in"><input name="${nomChamp}" type="text" inputmode="numeric" maxlength="5" value="${esc(v)}" aria-label="${esc(col.label)}"><small class="muted" data-x4>${poulsAide(v)}</small></div>`;
   if (col.type === 'exercice') return `<input name="${nomChamp}" list="cf-exos" maxlength="60" value="${esc(v)}" aria-label="${esc(col.label)}">`;
   return `<input name="${nomChamp}" maxlength="200" value="${esc(v)}" aria-label="${esc(col.label)}">`;
 }
