@@ -5,22 +5,42 @@ import { PAGES } from './data/carnet.js';
 import { EXERCICES } from './data/exercices.js';
 
 const SUPA = { url: 'https://vvsmienmspftdzqykhnt.supabase.co', key: 'sb_publishable_D0cEBEyEtCTA6Ys1xsQKoA_-uN-BEEN' };
-const KEY = 'crossfiteps:session';
+// Plusieurs élèves connectés sur la même tablette (demande de Gabin 02/12/2026 : 10 tablettes sur un partage de
+// connexion, 5 élèves par tablette). Chaque élève garde SA session ; la tablette en retient la liste (sessionStorage :
+// tout s'efface en fermant l'onglet) et un « élève actif ». Un seul compte « rester connecté » sur un appareil perso.
+const KEY = 'crossfiteps:groupe';          // sessionStorage : { comptes: [{ jeton, prenom, nom, admin }], actif }
+const KEY_PERSO = 'crossfiteps:session';   // localStorage : un seul compte, « rester connecté »
+const MAX_GROUPE = 6;
 let ctx = null;          // { app, $, esc, setAccent }
-let moi = null;          // { jeton, prenom, nom, admin }
+let groupe = [];         // comptes connectés sur cette tablette
+let moi = null;          // compte actif (celui dont on montre le carnet)
 
-// ------------------------------------------------------------------ session (tablettes partagées : sessionStorage par défaut)
-function lireSession() {
-  for (const st of [sessionStorage, localStorage]) {
-    try { const s = JSON.parse(st.getItem(KEY) || 'null'); if (s && s.jeton) return s; } catch { /* stockage indisponible */ }
-  }
-  return null;
+const memeEleve = (a, b) => a.prenom.toLowerCase() === b.prenom.toLowerCase() && a.nom.toLowerCase() === b.nom.toLowerCase();
+function sauverGroupe() {
+  try { sessionStorage.setItem(KEY, JSON.stringify({ comptes: groupe.map(({ jeton, prenom, nom, admin }) => ({ jeton, prenom, nom, admin })), actif: groupe.indexOf(moi) })); } catch { /* navigation privée : en mémoire seulement */ }
 }
-function garderSession(s, longue) {
-  try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch { /* */ }
-  if (!s) return;
-  try { (longue ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(s)); } catch { /* navigation privée : session en mémoire seulement */ }
+function lireGroupe() {
+  try {
+    const g = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (g && Array.isArray(g.comptes) && g.comptes.length) { groupe = g.comptes.filter(c => c && c.jeton); moi = groupe[g.actif] || groupe[0] || null; return; }
+  } catch { /* */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY_PERSO) || 'null'); if (s && s.jeton) { groupe = [{ ...s, perso: true }]; moi = groupe[0]; } } catch { /* */ }
 }
+function ajouterCompte(r, longue) {
+  const i = groupe.findIndex(c => memeEleve(c, r));
+  const c = { jeton: r.jeton, prenom: r.prenom, nom: r.nom, admin: !!r.admin, perso: !!longue };
+  if (i >= 0) groupe[i] = c; else groupe.push(c);
+  moi = c;
+  if (longue) { try { localStorage.setItem(KEY_PERSO, JSON.stringify({ jeton: c.jeton, prenom: c.prenom, nom: c.nom, admin: c.admin })); } catch { /* */ } }
+  sauverGroupe(); majMenu();
+}
+function retirerCompte(c) {
+  groupe = groupe.filter(x => x !== c);
+  if (c.perso) { try { localStorage.removeItem(KEY_PERSO); } catch { /* */ } }
+  if (moi === c) moi = groupe[0] || null;
+  sauverGroupe(); majMenu();
+}
+function choisir(c) { moi = c; sauverGroupe(); majMenu(); }
 export const connecte = () => moi;
 
 async function rpc(nom, args) {
@@ -39,42 +59,110 @@ async function rpc(nom, args) {
   if (data && data.erreur) throw new Error(data.erreur);
   return data;
 }
-const appel = async (nom, args = {}) => {
-  try { return await rpc(nom, { p_jeton: moi && moi.jeton, ...args }); }
-  catch (e) { if (e.session) { deconnecterLocal(); location.hash = '#/connexion'; } throw e; }
+/** Appel au nom d'un compte précis (par défaut l'élève actif) ; session expirée → ce compte est retiré de la tablette. */
+const appel = async (nom, args = {}, compte = moi) => {
+  try { return await rpc(nom, { p_jeton: compte && compte.jeton, ...args }); }
+  catch (e) {
+    if (e.session && compte) { retirerCompte(compte); if (!moi) location.hash = '#/connexion'; }
+    throw e;
+  }
 };
-function deconnecterLocal() { moi = null; garderSession(null); majMenu(); }
+
+// ------------------------------------------------------------------ enregistrements en attente (réseau fragile : partage de connexion)
+// Chaque page modifiée est rangée ici sous le jeton de SON élève, puis envoyée ; en cas d'échec réseau on réessaie
+// toutes les 5 s. Rien ne se perd si on change d'élève ou de page pendant l'envoi.
+const attente = new Map();   // `${jeton}|${page}` → { compte, page, donnees, cb }
+let envoiEnCours = false, relance = null;
+function aEnvoyer(compte, page, donnees, cb) {
+  attente.set(compte.jeton + '|' + page, { compte, page, donnees, cb });
+  envoyer();
+}
+async function envoyer() {
+  if (envoiEnCours) return;
+  envoiEnCours = true;
+  clearTimeout(relance);
+  let echec = false;
+  for (const [k, it] of [...attente]) {
+    try {
+      await appel('crossfit_enregistrer', { p_page: it.page, p_donnees: it.donnees }, it.compte);
+      if (attente.get(k) === it) attente.delete(k);
+      cacheDe(it.compte)[it.page] = { donnees: it.donnees, maj: new Date().toISOString() };
+      it.cb && it.cb('ok');
+    } catch (e) {
+      if (e.session || /page|donn|trop|espace/i.test(e.message)) { attente.delete(k); it.cb && it.cb('erreur', e.message); }
+      else { echec = true; it.cb && it.cb('reseau'); }
+    }
+  }
+  envoiEnCours = false;
+  if (echec) relance = setTimeout(envoyer, 5000);
+  else if (attente.size) envoyer();
+}
+window.addEventListener('beforeunload', ev => { if (attente.size) { ev.preventDefault(); ev.returnValue = ''; } });
+window.addEventListener('online', () => envoyer());
+
+// carnets déjà chargés (un par élève) : changer d'élève est instantané
+const caches = new Map();
+const cacheDe = c => { if (!caches.has(c.jeton)) caches.set(c.jeton, {}); return caches.get(c.jeton); };
 
 // ------------------------------------------------------------------ menu
 export function majMenu() {
   const a = document.querySelector('[data-nav="carnet"]');
   if (!a) return;
   a.href = moi ? (moi.admin ? '#/admin' : '#/carnet') : '#/connexion';
-  a.querySelector('.nav-d').textContent = moi ? (moi.admin ? 'Carnets des élèves' : 'Mon carnet de CrossFit') : 'Se connecter';
-  a.querySelector('.nav-m').textContent = moi ? (moi.admin ? 'Carnets' : 'Mon carnet') : 'Connexion';
+  const n = groupe.length;
+  a.querySelector('.nav-d').textContent = moi ? (moi.admin ? 'Carnets des élèves' : n > 1 ? `Carnets (${n})` : 'Mon carnet de CrossFit') : 'Se connecter';
+  a.querySelector('.nav-m').textContent = moi ? (moi.admin ? 'Carnets' : n > 1 ? `Carnets (${n})` : 'Mon carnet') : 'Connexion';
 }
 
 export async function initCarnet(c) {
   ctx = c;
-  const s = lireSession();
-  if (s) {
-    moi = s;
-    majMenu();
-    try { moi = { ...s, ...(await rpc('crossfit_moi', { p_jeton: s.jeton })) }; } catch (e) { if (e.session) deconnecterLocal(); }
-  }
+  lireGroupe();
+  majMenu();
+  // on vérifie les sessions gardées (expirées → retirées), sans bloquer l'affichage
+  await Promise.all(groupe.map(async g => {
+    try { Object.assign(g, await rpc('crossfit_moi', { p_jeton: g.jeton })); } catch (e) { if (e.session) retirerCompte(g); }
+  }));
+  sauverGroupe();
   majMenu();
 }
 
-// ------------------------------------------------------------------ connexion / inscription
+/** Bandeau « sur cette tablette » : un bouton par élève connecté. */
+function barreGroupe(cible) {
+  const esc = ctx.esc;
+  if (!groupe.length) return '';
+  return `<div class="tab-groupe" role="group" aria-label="Élèves connectés sur cette tablette">
+    <span class="tg-titre">Sur cette tablette :</span>
+    ${groupe.map((c, i) => `<button class="tg-eleve ${c === moi ? 'on' : ''}" data-g="${i}" aria-pressed="${c === moi}">${c.admin ? '🧑‍🏫' : '👤'} ${esc(c.prenom)} ${esc(c.nom.slice(0, 1))}.</button>`).join('')}
+    ${groupe.length < MAX_GROUPE ? '<a class="tg-ajout" href="#/connexion">＋ Ajouter un élève</a>' : ''}
+  </div>`;
+}
+function brancherGroupe(recharger) {
+  ctx.app.querySelectorAll('[data-g]').forEach(b => (b.onclick = () => {
+    const c = groupe[+b.dataset.g];
+    if (!c || c === moi) return;
+    choisir(c);
+    // le professeur va dans son espace, un élève dans son carnet (même page de séance si on y était)
+    const surAdmin = location.hash.startsWith('#/admin');
+    if (c.admin && !surAdmin) location.hash = '#/admin';
+    else if (!c.admin && surAdmin) location.hash = '#/carnet';
+    else recharger();
+  }));
+}
+
+// ------------------------------------------------------------------ connexion / inscription (on ajoute les élèves un par un)
 export function pageConnexion() {
   const { app, $, esc, setAccent } = ctx;
   setAccent('#22c55e');
-  if (moi) { location.replace(moi.admin ? '#/admin' : '#/carnet'); return; }
+  const plein = groupe.length >= MAX_GROUPE;
   app.innerHTML = `
     <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>Mon carnet</span></nav>
     <div class="page-head page-enter"><div><h1>Mon carnet <em>de CrossFit</em></h1>
-      <p>Connecte-toi pour remplir ton carnet. La première fois, crée ton compte : ton prénom, ton nom et un mot de passe que tu choisis (et que tu retiens !).</p></div></div>
+      <p>${groupe.length ? 'Chaque élève du groupe se connecte à son tour, sur cette même tablette. Ensuite, on passe d’un carnet à l’autre en touchant son prénom.' : 'Connecte-toi pour remplir ton carnet. La première fois, crée ton compte : ton prénom, ton nom et un mot de passe que tu choisis (et que tu retiens !). Plusieurs élèves peuvent se connecter sur la même tablette, l’un après l’autre.'}</p></div></div>
+    ${groupe.length ? `<div class="panel tg-liste page-enter"><h2>Connectés sur cette tablette (${groupe.length}/${MAX_GROUPE})</h2>
+      <div class="tg-noms">${groupe.map(c => `<span class="tg-nom">✓ ${esc(c.prenom)} ${esc(c.nom)}</span>`).join('')}</div>
+      <a class="seq-go tg-ouvrir" href="${moi && moi.admin ? '#/admin' : '#/carnet'}">📒 Ouvrir les carnets</a></div>` : ''}
     <div class="auth page-enter">
+      ${plein ? `<p class="warn">La tablette a déjà ${MAX_GROUPE} élèves connectés. Ouvrez les carnets, ou déconnectez quelqu’un.</p>` : `
       <div class="auth-tabs" role="tablist">
         <button role="tab" aria-selected="true" data-tab="connexion">Je me connecte</button>
         <button role="tab" aria-selected="false" data-tab="inscription">Je crée mon compte</button>
@@ -84,13 +172,14 @@ export function pageConnexion() {
         <label><span>Nom de famille</span><input name="nom" required maxlength="40" autocomplete="off" autocapitalize="words"></label>
         <label><span>Mot de passe</span><input name="mdp" type="password" required minlength="4" maxlength="72" autocomplete="off"></label>
         <label class="auth-confirm" hidden><span>Retape le mot de passe</span><input name="mdp2" type="password" maxlength="72" autocomplete="off"></label>
-        <label class="auth-check"><input type="checkbox" name="longue"><span>Rester connecté sur cet appareil <small class="muted">(seulement sur ta tablette ou ton téléphone personnel, jamais sur une tablette du lycée)</small></span></label>
+        ${groupe.length ? '' : '<label class="auth-check"><input type="checkbox" name="longue"><span>Rester connecté sur cet appareil <small class="muted">(seulement sur ta tablette ou ton téléphone personnel, jamais sur une tablette du lycée)</small></span></label>'}
         <button type="submit" class="seq-go auth-go">Se connecter</button>
         <p class="auth-msg" id="auth-msg" role="status"></p>
-      </form>
+      </form>`}
       <p class="muted small auth-privacy">🔒 Ton carnet n’est visible que par toi et par ton professeur. Ton mot de passe est chiffré : personne ne peut le lire. Tes réponses restent dans la base de données du site et ne servent à rien d’autre.</p>
     </div>`;
   const form = $('#auth-form');
+  if (!form) return;
   let mode = 'connexion';
   const setMode = m => {
     mode = m;
@@ -113,10 +202,12 @@ export function pageConnexion() {
     btn.disabled = true; msg.textContent = '…';
     try {
       const r = await rpc(mode === 'inscription' ? 'crossfit_inscription' : 'crossfit_connexion', { p_prenom: prenom, p_nom: nom, p_mdp: mdp, p_longue: longue });
-      moi = r;
-      garderSession(r, longue);
-      majMenu();
-      location.hash = r.admin ? '#/admin' : '#/carnet';
+      ajouterCompte(r, longue);
+      if (r.admin) { location.hash = '#/admin'; return; }
+      // on reste ici pour l'élève suivant (le bouton « Ouvrir les carnets » est en haut)
+      pageConnexion();
+      const m2 = $('#auth-msg');
+      if (m2) { m2.classList.add('ok'); m2.textContent = `✓ ${r.prenom} est connecté(e). Élève suivant, ou « Ouvrir les carnets ».`; }
     } catch (e) {
       btn.disabled = false;
       msg.textContent = e.message;
@@ -127,15 +218,29 @@ export function pageConnexion() {
 function boutonsCompte() {
   return `<div class="carnet-who"><span>👤 <b>${ctx.esc(moi.prenom)} ${ctx.esc(moi.nom)}</b>${moi.admin ? ' · professeur' : ''}</span>
     <button class="chip" id="cf-mdp">🔑 Changer mon mot de passe</button>
-    <button class="chip cf-out" id="cf-out">Se déconnecter</button>
+    <button class="chip cf-out" id="cf-out">Déconnecter ${ctx.esc(moi.prenom)}</button>
+    ${groupe.length > 1 ? '<button class="chip cf-out" id="cf-tous">Tout le monde se déconnecte</button>' : ''}
     <button class="chip cf-out" id="cf-partout" title="Ferme aussi les sessions restées ouvertes sur d’autres tablettes">Se déconnecter partout</button></div>`;
 }
-function brancherCompte() {
+function brancherCompte(recharger) {
   const { $ } = ctx;
-  $('#cf-out').onclick = async () => { try { await rpc('crossfit_deconnexion', { p_jeton: moi.jeton }); } catch { /* */ } deconnecterLocal(); location.hash = '#/connexion'; };
-  $('#cf-partout').onclick = async () => { try { await rpc('crossfit_deconnexion_partout', { p_jeton: moi.jeton }); } catch { /* */ } deconnecterLocal(); location.hash = '#/connexion'; };
+  const quitter = async (c, fn = 'crossfit_deconnexion') => {
+    if ([...attente.values()].some(it => it.compte === c)) await envoyer();
+    try { await rpc(fn, { p_jeton: c.jeton }); } catch { /* */ }
+    caches.delete(c.jeton);
+    retirerCompte(c);
+  };
+  $('#cf-out').onclick = async () => { await quitter(moi); if (moi) recharger(); else location.hash = '#/connexion'; };
+  $('#cf-partout').onclick = async () => { await quitter(moi, 'crossfit_deconnexion_partout'); if (moi) recharger(); else location.hash = '#/connexion'; };
+  const tous = $('#cf-tous');
+  if (tous) tous.onclick = async () => {
+    if (!confirm('Déconnecter tous les élèves de cette tablette ?')) return;
+    await envoyer();
+    for (const c of [...groupe]) await quitter(c);
+    location.hash = '#/connexion';
+  };
   $('#cf-mdp').onclick = async () => {
-    const ancien = prompt('Ton mot de passe actuel :'); if (ancien === null) return;
+    const ancien = prompt(`${moi.prenom}, ton mot de passe actuel :`); if (ancien === null) return;
     const nouveau = prompt('Ton nouveau mot de passe (4 caractères minimum) :'); if (!nouveau) return;
     try { await appel('crossfit_changer_mdp', { p_ancien: ancien, p_nouveau: nouveau }); alert('Mot de passe changé ✓'); } catch (e) { alert(e.message); }
   };
@@ -192,56 +297,79 @@ function lireForm(form, p) {
   return out;
 }
 
-let carnetCache = null;
 export async function pageCarnet(pageId) {
   const { app, $, esc, setAccent } = ctx;
   setAccent('#22c55e');
   if (!moi) { location.replace('#/connexion'); return; }
-  app.innerHTML = `<nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>Mon carnet</span></nav><p class="muted">Chargement de ton carnet…</p>`;
-  try { carnetCache = await appel('crossfit_carnet'); } catch (e) { app.innerHTML = `<div class="page-head"><div><h1>Oups</h1><p>${esc(e.message)}</p></div></div>`; return; }
+  if (moi.admin && groupe.length === 1) { location.replace('#/admin'); return; }
+  const compte = moi;                       // tout ce qui suit est au nom de CET élève, même s'il change pendant un envoi
+  const recharger = () => pageCarnet(pageId);
+  // carnet déjà chargé → affichage immédiat ; sinon on le demande au serveur
+  if (!caches.has(compte.jeton)) {
+    app.innerHTML = `<nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>Mon carnet</span></nav>${barreGroupe()}<p class="muted">Chargement du carnet de ${esc(compte.prenom)}…</p>`;
+    brancherGroupe(recharger);
+    try { caches.set(compte.jeton, await appel('crossfit_carnet', {}, compte)); }
+    catch (e) {
+      if (moi !== compte) return;           // on a changé d'élève pendant le chargement
+      app.innerHTML = `${barreGroupe()}<div class="page-head"><div><h1>Oups</h1><p>${esc(e.message)}</p><p><button class="chip" id="cf-re">↻ Réessayer</button></p></div></div>`;
+      brancherGroupe(recharger); const re = $('#cf-re'); if (re) re.onclick = recharger;
+      return;
+    }
+    if (moi !== compte) return;
+  }
+  const carnet = cacheDe(compte);
   const p = PAGES.find(x => x.id === pageId);
   if (!p) {
     app.innerHTML = `
       <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>Mon carnet</span></nav>
-      <div class="page-head page-enter"><div><h1>Mon carnet <em>de CrossFit</em></h1><p>Une page par séance. Remplis celle que ton professeur te demande.</p></div></div>
-      ${boutonsCompte()}
+      ${barreGroupe()}
+      <div class="page-head page-enter"><div><h1>Carnet de <em>${esc(compte.prenom)}</em></h1><p>Une page par séance. Remplis celle que ton professeur te demande.</p></div></div>
       <div class="grid info-grid page-enter">${PAGES.map(q => {
-        const d = carnetCache[q.id];
+        const d = carnet[q.id];
         return `<a class="info-card" href="#/carnet/${q.id}"><span class="ico">${d ? '✅' : '📝'}</span><div><h3>${esc(q.titre)}</h3><p>${esc(q.sous)} · ${d ? 'remplie le ' + new Date(d.maj).toLocaleDateString('fr-FR') : 'à remplir'}</p></div></a>`;
-      }).reverse().join('')}</div>`;
-    brancherCompte();
+      }).reverse().join('')}</div>
+      ${boutonsCompte()}`;
+    brancherGroupe(recharger); brancherCompte(recharger);
     return;
   }
-  const d = (carnetCache[p.id] || {}).donnees || {};
+  const enAttente = attente.get(compte.jeton + '|' + p.id);
+  const d = (enAttente && enAttente.donnees) || (carnet[p.id] || {}).donnees || {};
   app.innerHTML = `
-    <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <a href="#/carnet">Mon carnet</a> › <span>${esc(p.titre)}</span></nav>
-    <div class="page-head page-enter"><div><h1>${esc(p.titre)}</h1><p>${esc(p.sous)} · <b>${esc(moi.prenom)} ${esc(moi.nom)}</b></p></div></div>
+    <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <a href="#/carnet">Carnet</a> › <span>${esc(p.titre)}</span></nav>
+    ${barreGroupe()}
+    <div class="page-head page-enter"><div><h1>${esc(p.titre)}</h1><p>${esc(p.sous)} · <b class="cf-proprio">${esc(compte.prenom)} ${esc(compte.nom)}</b></p></div></div>
     <form class="panel cf-page page-enter" id="cf-form" autocomplete="off">
       <label class="cf-date"><span>Date</span><input type="date" name="date" value="${esc(d.date || new Date().toISOString().slice(0, 10))}"></label>
       <p class="cf-consigne">${esc(p.consigne)}</p>
       ${pageHTML(p, d)}
       <datalist id="cf-exos">${EX_NOMS.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-      <div class="cf-save"><button type="submit" class="seq-go">💾 Enregistrer</button><span class="muted" id="cf-etat" role="status">${carnetCache[p.id] ? 'Enregistré ✓' : ''}</span></div>
+      <div class="cf-save"><button type="submit" class="seq-go">💾 Enregistrer</button><span class="muted" id="cf-etat" role="status">${enAttente ? 'En attente d’envoi…' : carnet[p.id] ? 'Enregistré ✓' : ''}</span></div>
     </form>`;
+  brancherGroupe(recharger);
   const form = $('#cf-form'), etat = $('#cf-etat');
-  let minuterie = null, enCours = false, encore = false;
-  const enregistrer = async () => {
-    if (enCours) { encore = true; return; }
-    enCours = true; etat.textContent = 'Enregistrement…';
-    const donnees = { ...lireForm(form, p), date: form.date.value };
-    try { await appel('crossfit_enregistrer', { p_page: p.id, p_donnees: donnees }); etat.textContent = 'Enregistré ✓ ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
-    catch (e) { etat.textContent = '⚠️ Pas enregistré : ' + e.message; }
-    enCours = false;
-    if (encore) { encore = false; enregistrer(); }
+  let minuterie = null;
+  const afficher = (s, m) => {
+    if (!etat.isConnected) return;          // on a quitté la page : l'envoi continue quand même
+    etat.textContent = s === 'ok' ? 'Enregistré ✓ ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+      : s === 'reseau' ? '⚠️ Pas de réseau : tes réponses sont gardées, on réessaie toutes les 5 s…'
+        : '⚠️ Pas enregistré : ' + m;
   };
-  // enregistrement automatique 1,5 s après la dernière modification
+  const enregistrer = () => {
+    clearTimeout(minuterie);
+    etat.textContent = 'Enregistrement…';
+    aEnvoyer(compte, p.id, { ...lireForm(form, p), date: form.date.value }, afficher);
+  };
+  // enregistrement automatique 1,2 s après la dernière modification ; immédiat si on change d'élève ou de page
   form.addEventListener('input', ev => {
     const x4 = ev.target.closest('.pouls-in')?.querySelector('[data-x4]');
     if (x4) x4.textContent = ev.target.value ? `= ${Number(ev.target.value) * 4}/min` : '';
     etat.textContent = 'Modifications…';
-    clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 1500);
+    clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 1200);
   });
-  form.onsubmit = ev => { ev.preventDefault(); clearTimeout(minuterie); enregistrer(); };
+  form.onsubmit = ev => { ev.preventDefault(); enregistrer(); };
+  const avantDeQuitter = () => { if (minuterie) enregistrer(); };
+  app.querySelectorAll('[data-g], .tg-ajout').forEach(b => b.addEventListener('pointerdown', avantDeQuitter));
+  window.addEventListener('hashchange', avantDeQuitter, { once: true });
 }
 
 // ------------------------------------------------------------------ espace professeur
@@ -291,11 +419,13 @@ export async function pageAdmin(vue, id) {
   app.innerHTML = `
     <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>Carnets des élèves</span></nav>
     <div class="page-head page-enter"><div><h1>Carnets <em>des élèves</em></h1><p>${eleves.length} élève(s) inscrit(s). Touche un élève pour lire son carnet, ou une page pour voir toute la classe.</p></div></div>
+    ${barreGroupe()}
     ${boutonsCompte()}
     <div class="section-title"><h2>Par page</h2></div>
     <div class="grid info-grid">${PAGES.map(p => `<a class="info-card" href="#/admin/page/${p.id}"><span class="ico">📄</span><div><h3>${esc(p.titre)}</h3><p>${eleves.filter(e => e.pages[p.id]).length} / ${eleves.length} remplie(s)</p></div></a>`).join('')}</div>
     <div class="section-title"><h2>Par élève</h2><input class="ad-search" id="ad-q" type="search" placeholder="Chercher un élève…" aria-label="Chercher un élève"></div>
     <div class="ad-list" id="ad-list">${eleves.map(e => `<a class="ad-row" href="#/admin/eleve/${e.id}" data-k="${esc((e.prenom + ' ' + e.nom).toLowerCase())}"><b>${esc(e.nom)} ${esc(e.prenom)}</b><span>${Object.keys(e.pages).length} page(s) · connexion ${date(e.connexion)}</span><span class="arrow">›</span></a>`).join('') || '<p class="muted">Aucun élève inscrit pour l’instant.</p>'}</div>`;
-  brancherCompte();
+  brancherCompte(() => pageAdmin());
+  brancherGroupe(() => pageAdmin());
   $('#ad-q').oninput = ev => { const q = ev.target.value.toLowerCase().trim(); app.querySelectorAll('.ad-row').forEach(r => (r.hidden = q && !r.dataset.k.includes(q))); };
 }

@@ -7,6 +7,7 @@
 -- Relu (architect) le 02/12/2026 : admin donné par un UPDATE manuel (plus de compte réclamable), limites abaissées
 -- (base partagée avec Road2Fit, plan gratuit 500 Mo), changement de mot de passe limité + autres sessions fermées,
 -- pas de session longue pour l'admin, script en une seule transaction, réponses identiques compte connu / inconnu.
+-- 02/12/2026 : 60 inscriptions par minute (au lieu de 10) : toute une classe s'inscrit en début de séance.
 -- Rendre Gabin administrateur APRÈS son inscription sur le site :
 --   update public.crossfit_comptes set admin = true where cle = 'gabin|guyot';
 
@@ -119,7 +120,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('crossfit_inscription'));
   if exists (select 1 from public.crossfit_comptes where cle = v_cle) then raise exception 'ce compte existe déjà : connecte-toi'; end if;
   if (select count(*) from public.crossfit_comptes) >= 400 then raise exception 'limite de comptes atteinte, préviens ton professeur'; end if;
-  if (select count(*) from public.crossfit_comptes where created_at > now() - interval '1 minute') >= 10 then
+  if (select count(*) from public.crossfit_comptes where created_at > now() - interval '1 minute') >= 60 then
     raise exception 'trop d’inscriptions en même temps, réessaie dans une minute';
   end if;
   insert into public.crossfit_comptes (cle, prenom, nom, mdp)

@@ -515,3 +515,18 @@ body.timer-on { overflow: hidden; }
 .ad-row span { color: var(--muted); font-size: 14px; }
 .ad-row .arrow { margin-left: auto; font-size: 22px; }
 .ad-row[hidden] { display: none; }
+
+/* ---------- plusieurs élèves sur la même tablette */
+.tab-groupe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 14px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; position: sticky; top: 60px; z-index: 6; }
+.tg-titre { color: var(--muted); font-weight: 800; font-size: 13px; margin-right: 4px; }
+.tg-eleve { min-height: 48px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--line2); background: var(--bg2); font-weight: 800; font-size: 16px; color: var(--muted); }
+.tg-eleve.on { border-color: #22c55e; background: color-mix(in srgb, #22c55e 22%, var(--bg2)); color: var(--text); }
+.tg-ajout { min-height: 48px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 2px dashed var(--line2); color: var(--muted); font-weight: 800; text-decoration: none; }
+.tg-ajout:hover { color: var(--text); }
+.tg-liste { margin-bottom: 14px; max-width: 560px; }
+.tg-noms { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+.tg-nom { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, #22c55e 18%, var(--bg2)); font-weight: 700; }
+.tg-ouvrir { --fc: #22c55e; display: inline-flex; align-items: center; text-decoration: none; }
+.auth-msg.ok { color: #86efac; }
+.cf-proprio { color: #86efac; }
+@media (max-width: 720px) { .tab-groupe { top: 92px; } }
