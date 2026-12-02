@@ -157,7 +157,7 @@ export function pageConnexion() {
   app.innerHTML = `
     <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>Mon carnet</span></nav>
     <div class="page-head page-enter"><div><h1>Mon carnet <em>de CrossFit</em></h1>
-      <p>${groupe.length ? 'Chaque élève du groupe se connecte à son tour, sur cette même tablette. Ensuite, on passe d’un carnet à l’autre en touchant son prénom.' : 'Connecte-toi pour remplir ton carnet. La première fois, crée ton compte : ton prénom, ton nom et un mot de passe que tu choisis (et que tu retiens !). Plusieurs élèves peuvent se connecter sur la même tablette, l’un après l’autre.'}</p></div></div>
+      <p>${groupe.length ? 'Chaque élève du groupe se connecte à son tour, sur cette même tablette. Ensuite, on passe d’un carnet à l’autre en touchant son prénom.' : 'Connecte-toi pour remplir ton carnet. La première fois, crée ton compte : ton prénom, ton nom et un code PIN de 4 chiffres que tu choisis (et que tu retiens !). Plusieurs élèves peuvent se connecter sur la même tablette, l’un après l’autre.'}</p></div></div>
     ${groupe.length ? `<div class="panel tg-liste page-enter"><h2>Connectés sur cette tablette (${groupe.length}/${MAX_GROUPE})</h2>
       <div class="tg-noms">${groupe.map(c => `<span class="tg-nom">✓ ${esc(c.prenom)} ${esc(c.nom)}</span>`).join('')}</div>
       <a class="seq-go tg-ouvrir" href="${moi && moi.admin ? '#/admin' : '#/carnet'}">📒 Ouvrir les carnets</a></div>` : ''}
@@ -170,13 +170,14 @@ export function pageConnexion() {
       <form class="panel auth-form" id="auth-form" autocomplete="off">
         <label><span>Prénom</span><input name="prenom" required maxlength="40" autocomplete="off" autocapitalize="words"></label>
         <label><span>Nom de famille</span><input name="nom" required maxlength="40" autocomplete="off" autocapitalize="words"></label>
-        <label><span>Mot de passe</span><input name="mdp" type="password" required minlength="4" maxlength="72" autocomplete="off"></label>
-        <label class="auth-confirm" hidden><span>Retape le mot de passe</span><input name="mdp2" type="password" maxlength="72" autocomplete="off"></label>
+        <label><span>Code PIN <small class="muted">(4 chiffres)</small></span><input name="mdp" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="pin-in" required maxlength="4" placeholder="• • • •"></label>
+        <label class="auth-confirm" hidden><span>Retape ton code PIN</span><input name="mdp2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="pin-in" maxlength="4" placeholder="• • • •"></label>
+        <button type="button" class="linkish auth-ancien" id="auth-ancien">J’ai encore un ancien mot de passe</button>
         ${groupe.length ? '' : '<label class="auth-check"><input type="checkbox" name="longue"><span>Rester connecté sur cet appareil <small class="muted">(seulement sur ta tablette ou ton téléphone personnel, jamais sur une tablette du lycée)</small></span></label>'}
         <button type="submit" class="seq-go auth-go">Se connecter</button>
         <p class="auth-msg" id="auth-msg" role="status"></p>
       </form>`}
-      <p class="muted small auth-privacy">🔒 Ton carnet n’est visible que par toi et par ton professeur. Ton mot de passe est chiffré : personne ne peut le lire. Tes réponses restent dans la base de données du site et ne servent à rien d’autre.</p>
+      <p class="muted small auth-privacy">🔒 Ton carnet n’est visible que par toi et par ton professeur. Ton code est chiffré : personne ne peut le lire. Tes réponses restent dans la base de données du site et ne servent à rien d’autre.</p>
     </div>`;
   const form = $('#auth-form');
   if (!form) return;
@@ -188,8 +189,26 @@ export function pageConnexion() {
     form.mdp2.required = m === 'inscription';   // 2 fois le mot de passe seulement pour créer un compte
     if (m !== 'inscription') form.mdp2.value = '';
     form.querySelector('.auth-go').textContent = m === 'inscription' ? 'Créer mon compte' : 'Se connecter';
+    $('#auth-ancien').hidden = m === 'inscription';
+    if (m === 'inscription') pin(true);
     $('#auth-msg').textContent = '';
   };
+  // champ du code : 4 chiffres (clavier numérique) ; « ancien mot de passe » pour les comptes créés avant les codes PIN
+  let ancien = false;
+  const pin = on => {
+    ancien = !on;
+    const i = form.mdp;
+    i.maxLength = on ? 4 : 72; i.inputMode = on ? 'numeric' : 'text'; i.placeholder = on ? '• • • •' : 'ancien mot de passe';
+    i.closest('label').querySelector('span').innerHTML = on ? 'Code PIN <small class="muted">(4 chiffres)</small>' : 'Ancien mot de passe';
+    $('#auth-ancien').textContent = on ? 'J’ai encore un ancien mot de passe' : 'Revenir au code PIN';
+  };
+  $('#auth-ancien').onclick = () => { pin(ancien); form.mdp.value = ''; form.mdp.focus(); };
+  // seulement des chiffres dans les codes ; connexion automatique dès le 4e chiffre (gain de temps en classe)
+  for (const i of [form.mdp, form.mdp2]) i.addEventListener('input', () => {
+    if (ancien && i === form.mdp) return;
+    i.value = i.value.replace(/\D/g, '').slice(0, 4);
+    if (mode === 'connexion' && i === form.mdp && i.value.length === 4 && form.prenom.value.trim() && form.nom.value.trim()) form.requestSubmit();
+  });
   app.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => setMode(b.dataset.tab)));
   form.onsubmit = async ev => {
     ev.preventDefault();
@@ -198,8 +217,8 @@ export function pageConnexion() {
     const longue = !!fd.get('longue');
     const msg = $('#auth-msg');
     if (!prenom || !nom) { msg.textContent = 'Écris ton prénom et ton nom.'; return; }
-    if (mdp.length < 4) { msg.textContent = 'Le mot de passe doit faire au moins 4 caractères.'; return; }
-    if (mode === 'inscription' && mdp !== fd.get('mdp2')) { msg.textContent = 'Les deux mots de passe ne sont pas pareils.'; return; }
+    if (!ancien && !/^\d{4}$/.test(mdp)) { msg.textContent = 'Le code PIN, c’est 4 chiffres.'; return; }
+    if (mode === 'inscription' && mdp !== fd.get('mdp2')) { msg.textContent = 'Les deux codes ne sont pas pareils.'; form.mdp2.value = ''; form.mdp2.focus(); return; }
     const btn = form.querySelector('.auth-go');
     btn.disabled = true; msg.textContent = '…';
     try {
@@ -213,13 +232,14 @@ export function pageConnexion() {
     } catch (e) {
       btn.disabled = false;
       msg.textContent = e.message;
+      form.mdp.value = ''; form.mdp.focus();
     }
   };
 }
 
 function boutonsCompte() {
   return `<div class="carnet-who"><span>👤 <b>${ctx.esc(moi.prenom)} ${ctx.esc(moi.nom)}</b>${moi.admin ? ' · professeur' : ''}</span>
-    <button class="chip" id="cf-mdp">🔑 Changer mon mot de passe</button>
+    <button class="chip" id="cf-mdp">🔑 Changer mon code PIN</button>
     <button class="chip cf-out" id="cf-out">Déconnecter ${ctx.esc(moi.prenom)}</button>
     ${groupe.length > 1 ? '<button class="chip cf-out" id="cf-tous">Tout le monde se déconnecte</button>' : ''}
     <button class="chip cf-out" id="cf-partout" title="Ferme aussi les sessions restées ouvertes sur d’autres tablettes">Se déconnecter partout</button></div>`;
@@ -242,9 +262,11 @@ function brancherCompte(recharger) {
     location.hash = '#/connexion';
   };
   $('#cf-mdp').onclick = async () => {
-    const ancien = prompt(`${moi.prenom}, ton mot de passe actuel :`); if (ancien === null) return;
-    const nouveau = prompt('Ton nouveau mot de passe (4 caractères minimum) :'); if (!nouveau) return;
-    try { await appel('crossfit_changer_mdp', { p_ancien: ancien, p_nouveau: nouveau }); alert('Mot de passe changé ✓'); } catch (e) { alert(e.message); }
+    const ancien = prompt(`${moi.prenom}, ton code actuel (ou ton ancien mot de passe) :`); if (ancien === null) return;
+    const nouveau = (prompt('Ton nouveau code PIN (4 chiffres) :') || '').trim(); if (!nouveau) return;
+    if (!/^\d{4}$/.test(nouveau)) { alert('Le code PIN, c’est 4 chiffres.'); return; }
+    if ((prompt('Retape ton nouveau code PIN :') || '').trim() !== nouveau) { alert('Les deux codes ne sont pas pareils : rien n’a changé.'); return; }
+    try { await appel('crossfit_changer_mdp', { p_ancien: ancien, p_nouveau: nouveau }); alert('Code PIN changé ✓'); } catch (e) { alert(e.message); }
   };
 }
 
@@ -453,14 +475,18 @@ export async function pageAdmin(vue, id) {
     app.innerHTML = `
       <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <a href="#/admin">Carnets des élèves</a> › <span>${esc(el.prenom)} ${esc(el.nom)}</span></nav>
       <div class="page-head page-enter"><div><h1>${esc(el.prenom)} <em>${esc(el.nom)}</em></h1><p>Compte créé le ${date(el.cree)} · dernière connexion ${date(el.connexion)}</p></div></div>
-      <div class="carnet-who"><button class="chip" id="ad-mdp">🔑 Nouveau mot de passe</button><button class="chip cf-out" id="ad-del">🗑 Supprimer ce compte</button></div>
+      <div class="carnet-who"><button class="chip" id="ad-debloq" title="Un camarade a tapé de faux codes : l’élève garde son code">🔓 Débloquer</button><button class="chip" id="ad-mdp">🔑 Nouveau code PIN</button><button class="chip cf-out" id="ad-del">🗑 Supprimer ce compte</button></div>
       ${PAGES.map(p => {
         const d = el.pages[p.id];
         return `<section class="panel cf-page"><h2>${esc(p.titre)}</h2>${d ? `<p class="muted small">Date : ${esc(d.donnees.date || '—')} · enregistré le ${date(d.maj)}</p>${pageHTML(p, d.donnees, true)}` : '<p class="muted">Pas encore remplie.</p>'}</section>`;
       }).join('')}`;
+    $('#ad-debloq').onclick = async () => {
+      try { await appel('crossfit_admin_debloquer', { p_compte: el.id }); alert(`${el.prenom} est débloqué(e) ✓ Son code ne change pas.`); } catch (e) { alert(e.message); }
+    };
     $('#ad-mdp').onclick = async () => {
-      const n = prompt(`Nouveau mot de passe pour ${el.prenom} ${el.nom} (4 caractères minimum) :`); if (!n) return;
-      try { await appel('crossfit_admin_mdp', { p_compte: el.id, p_nouveau: n }); alert('Mot de passe changé ✓ Donne-le à l’élève.'); } catch (e) { alert(e.message); }
+      const n = (prompt(`Nouveau code PIN pour ${el.prenom} ${el.nom} (4 chiffres) :`) || '').trim(); if (!n) return;
+      if (!/^\d{4}$/.test(n)) { alert('Le code PIN, c’est 4 chiffres.'); return; }
+      try { await appel('crossfit_admin_mdp', { p_compte: el.id, p_nouveau: n }); alert(`Code changé ✓ Donne le code ${n} à l’élève (son compte est aussi débloqué).`); } catch (e) { alert(e.message); }
     };
     $('#ad-del').onclick = async () => {
       if (!confirm(`Supprimer définitivement le compte et tout le carnet de ${el.prenom} ${el.nom} ? On ne pourra pas revenir en arrière.`)) return;

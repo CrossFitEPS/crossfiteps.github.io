@@ -569,3 +569,9 @@ body.timer-on { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .fab-coeur span { animation: none; } .fab-coeur { transition: none; } }
 .foot { padding-bottom: 96px; }
 .auth-form label[hidden] { display: none; }   /* « Retape le mot de passe » : seulement pour créer un compte */
+
+/* code PIN : gros chiffres espacés, lien « ancien mot de passe » */
+.auth-form input.pin-in { font-size: 26px; letter-spacing: .5em; text-align: center; max-width: 220px; }
+.auth-form input.pin-in::placeholder { letter-spacing: .3em; }
+.auth-ancien { justify-self: start; background: none; border: 0; padding: 6px 0; color: var(--muted); text-decoration: underline; font-size: 14px; min-height: 44px; }
+.auth-ancien[hidden] { display: none; }
