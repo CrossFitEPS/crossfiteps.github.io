@@ -48,6 +48,14 @@ for (const id of ONLY.length ? ONLY : [...ANIM_IDS, ...KIT_IDS]) {
         Math.abs(dist(f.P['hp' + S], f.P['kn' + S]) - BODY.thigh), Math.abs(dist(f.P['kn' + S], f.P['an' + S]) - BODY.shin));
     }
   }
+  // matériel décoratif (table, banc « deco », barre, plots) : les mains peuvent le saisir, mais la tête, le buste, le bassin et les jambes ne le traversent pas
+  let deco = 0, decoAt = '';
+  const decoProps = (b.props || []).filter(p => p.deco && p.x0 !== undefined);
+  if (decoProps.length) for (const f of b.frames) for (const k of ['head', 'hj', 'nb', 'shR', 'shL', 'l2', 'l1', 'root', 'bt', 'hpR', 'hpL', 'knR', 'knL', 'anR', 'anL']) {
+    const r = RAD[k] ?? 0.05;
+    for (const pr of decoProps) { const v = intoProp(f.P[k], r, { ...pr, deco: false }); if (v > deco) { deco = v; decoAt = `${k} à ${f.t.toFixed(2)} s`; } }
+  }
+  if (deco > 0.03) { cross = Math.max(cross, deco); crossAt = 'matériel décoratif : ' + decoAt; }
   const bad = nan || worst > 0.03 || stretch > 0.01 || cross > 0.03;
   if (bad) fails++;
   report.push(`${bad ? '✗' : '✓'} ${id.padEnd(30)} ${b.T.toFixed(2)} s  enfoncement max ${(worst * 100).toFixed(1)} cm (${where})  étirement ${(stretch * 100).toFixed(1)} cm  traversée ${(cross * 100).toFixed(1)} cm${cross > 0.03 ? ' (' + crossAt + ')' : ''}${nan ? '  NaN !' : ''}`);

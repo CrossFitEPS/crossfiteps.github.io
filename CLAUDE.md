@@ -26,6 +26,18 @@ Bibliothèque d'exercices de CrossFit (cross-training) pour les élèves de Gabi
 - Exercices répétitifs : montrer 2 répétitions (3 pour les petits sauts), 3 à 7 s en tout ; le lecteur boucle.
 - Contrôles : `npm test` (= `node tests/anims.test.mjs [id,id…]` : rien d'enfoncé de plus de 3 cm, aucune traversée du matériel, segments de longueur constante, animations manquantes). Appuis : `node tests/appuis.mjs id…` (hauteur en cm des fesses, mains, pieds, épaules à chaque phase ; appui au sol ≈ fesses 8, poignet 3, talon / orteils 2). Contrôle visuel : `node tests/shot.mjs id1,id2 [profil|trois|face|dessus] [n]` écrit une planche d'images PNG dans `tests/shots/` (Edge sans fenêtre), ou `dev.html?q=id1,id2&n=12&v=profil` dans le navigateur.
 
+- **Contrôles obligatoires après toute retouche d'animation** (demande de Gabin 01/12/2026 : « mains qui partent dans tous les sens, têtes qui traversent des tables ») : `npm test` (vérifie aussi que tête / buste / jambes ne traversent pas le matériel décoratif `deco`), `node tests/jitter.mjs id…` (aucun saut, flip ni tour), `node tests/slide.mjs id…` (aucun appui posé qui glisse > 10 mm/image, exercices sur place qui reviennent au départ), puis images en grand (`shot.mjs id profil 8` et `trois 8`).
+
+## Comptes élèves et « Mon carnet de CrossFit » (02/12/2026)
+- Inscription prénom + nom (= identifiant, normalisés) + mot de passe ≥ 4 caractères ; session 12 h en sessionStorage (tablettes partagées), 30 jours seulement si « rester connecté » (jamais pour l'admin).
+- Base : projet Supabase Road2Fit (`vvsmienmspftdzqykhnt`), tables `crossfit_comptes`, `crossfit_sessions`, `crossfit_pages` FERMÉES au public ; le site n'appelle que les fonctions `crossfit_*` de `supabase/crossfit-carnet.sql` (relu par architect le 02/12/2026, installé le 02/12/2026). Données d'élèves mineurs : jamais dans un brief de sous-agent ni dans le dépôt ; lecture seulement sur demande de Gabin.
+- Admin : compte « Gabin Guyot » passé admin À LA MAIN après son inscription (`update public.crossfit_comptes set admin = true where cle = 'gabin|guyot';`). Espace professeur `#/admin` : liste, carnet d'un élève, vue d'une page pour toute la classe, nouveau mot de passe, suppression.
+- **Ajouter une page de carnet** (« rajoute-moi une page avec ça ») : nouvelle entrée dans `js/data/carnet.js` (types de bloc : tableau avec colonnes exercice / niveau / rpe / pouls / texte, ou texte libre). Ne JAMAIS changer l'`id` d'une page publiée (les réponses y sont rangées). Limites serveur : 30 pages par élève, 8 ko par page.
+- Tout changement de paramètres d'une fonction SQL : `drop function` de l'ancienne signature avant de la recréer (sinon l'ancienne version reste appelable).
+
+## Tablette d'abord
+Le site sert surtout sur TABLETTE (choix de Gabin) : tester en 1180×820 et 820×1180, cibles tactiles ≥ 44 px (`@media (pointer: coarse)`), aucun défilement horizontal. Minuteur « Mon circuit » : plein écran à la hauteur exacte de l'écran (`100dvh`), bouton ✕ Arrêter en haut à droite, animation seule (sans barre de lecture) qui remplit sa case, en portrait animation au-dessus du temps.
+
 ## Publier
 Avant chaque `git push` : `npm run version` (empreinte de chaque fichier JS / CSS dans `index.html`). Filet de sécurité : si `window.__gymReady` n'est pas posé après 5 s, la page propose « Recharger ».
 

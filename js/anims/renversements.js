@@ -1,6 +1,7 @@
 // Famille des RENVERSEMENTS : placement du dos, trépied, ATR et ses variantes.
 import { K, KW, chain, hold } from './pose.js';
-import { ST, ST_UP, HANDS, ALL4, up, toLunge, lungeToATR, atrToLunge, finish } from './blocks.js';
+import { ST, ST_UP, HANDS, FEET, ALL4, up, toLunge, lungeToATR, atrToLunge, finish } from './blocks.js';
+import { fk, REST } from '../engine/skeleton.js';
 
 const SQUAT = { ...ST, lean: 22, T: 42, th: 82, sn: -32, ar: 55, fa: 60, ff: 1 };
 const HANDS_DOWN = { ...ST, lean: 40, T: 78, th: 92, sn: -24, ar: 14, fa: 14, hf: 1, wr: 80, ff: 1, nk: -10 };
@@ -60,7 +61,10 @@ export const atrRevenir = ({ holdT = 0.25, label = 'Passer par l’ATR, bien gai
   keys: chain(toLunge(), lungeToATR(), hold([KW(0, ATR)], holdT, { label }), atrToLunge(), finish(0.45)),
   thumb: 1.75,
 });
-export const atrTenu = () => atrRevenir({ holdT: 2.0, label: 'Tenir 2 secondes immobile' });
+export const atrTenu = () => ({
+  keys: chain(cles('Grande fente avant, regard vers les mains'), hold([KW(0, {})], 2.0, { label: 'Tenir 2 secondes immobile' }), clesDescente('Redescendre une jambe après l’autre', 'Finir en fente, bras en haut')),
+  thumb: 1.75,
+});
 
 export const atrRoulade = ({ props } = {}) => ({
   keys: chain(
@@ -75,6 +79,122 @@ export const atrRoulade = ({ props } = {}) => ({
   ),
   props, thumb: 1.7,
 });
+
+// ---------------------------------------------------------------- montée en ATR (fente → appui tendu renversé), poses calculées sur le squelette
+// Les mains arrivent exactement sur le sol à l'endroit voulu, les pieds restent posés tant qu'ils portent : pas de glissement, pas de bras qui s'étire.
+const DEG = 180 / Math.PI;
+const mesure = p => fk({ ...REST, ...KW(0, p).c }, [0, 1, 0], {}).P;
+const facile = x => 0.5 - 0.5 * Math.cos(Math.PI * x);
+/** Profil par morceaux : [[t, valeur], …] avec transitions douces. */
+const profil = pts => t => {
+  if (t <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) { const [t0, v0] = pts[i - 1], [t1, v1] = pts[i]; return v0 + (v1 - v0) * facile((t - t0) / (t1 - t0)); }
+  return pts[pts.length - 1][1];
+};
+/** Angles (vus de profil) du bras de longueur 0,27 + 0,24 m pour que le poignet soit en (dx, dy) depuis l'épaule. */
+function brasVers(dx, dy, coude = 1) {
+  const UA = 0.27, FA = 0.24;
+  const d = Math.min(Math.hypot(dx, dy), UA + FA - 0.003), phi = Math.atan2(dx, -dy) * DEG;
+  const cl = v => Math.max(-1, Math.min(1, v));
+  return { ar: phi - coude * Math.acos(cl((UA * UA + d * d - FA * FA) / (2 * UA * d))) * DEG, fa: phi + coude * Math.acos(cl((FA * FA + d * d - UA * UA) / (2 * FA * d))) * DEG };
+}
+/** Jambes : angles de la cuisse et du tibia pour aller de la hanche (hx, hy) à la cheville (fx, fy), genou vers l'avant. */
+function jambesVers(hx, hy, fx, fy) {
+  const T1 = 0.41, T2 = 0.4, cl = v => Math.max(-1, Math.min(1, v));
+  const d = Math.min(Math.hypot(fx - hx, fy - hy), T1 + T2 - 0.002), phi = Math.atan2(fx - hx, hy - fy) * DEG;
+  return { th: phi + Math.acos(cl((T1 * T1 + d * d - T2 * T2) / (2 * T1 * d))) * DEG, sn: phi - Math.acos(cl((T2 * T2 + d * d - T1 * T1) / (2 * T2 * d))) * DEG };
+}
+const FENTE = jambesVers(0, 0.66, 0.33, 0.08); // jambe avant (gauche) : hanche à 66 cm, pied à plat 33 cm devant
+const FENTE2 = jambesVers(0.1, 0.52, 0.33, 0.08); // fente creusée quand les mains vont au sol
+const HW = 0.034, FT = 0.016;                 // poignet / pied : hauteur voulue au sol
+/** Pose de la montée à l'instant t (s) : renvoie les angles et l'avancement. */
+function monteeBase(t, o = {}) {
+  const T = profil([[0, 4], [0.3, 45], [0.58, 105], [0.85, 150], [1.05, 172], [1.25, 180]])(t);
+  const thR = profil([[0, -49.5], [0.58, -85], [0.85, -150], [1.05, -175], [1.25, -180]])(t);
+  const thL = profil([[0, FENTE.th], [0.58, FENTE2.th], [0.8, 20], [0.95, -60], [1.1, -150], [1.25, -180]])(t);
+  const snL = profil([[0, FENTE.sn], [0.58, FENTE2.sn], [0.8, 20], [0.95, -60], [1.1, -150], [1.25, -180]])(t);
+  const p = {
+    T, lean: T - 0, thL, snL, thR, snR: thR, sha: 8, hf: 1, wr: profil([[0, 80], [0.58, 85], [1.25, 88]])(t),
+    anL: profil([[0, 0], [0.7, 0], [0.85, 40], [0.97, 55], [1.25, 50]])(t), fL: profil([[0, 1], [0.7, 1], [0.85, 0.3], [0.97, 0], [1.25, 0]])(t),
+    anR: profil([[0, 40], [0.6, 40], [0.85, 50], [1.25, 50]])(t), fR: profil([[0, 0.4], [0.6, 0.4], [0.75, 0], [1.25, 0]])(t), nk: profil([[0, -10], [0.58, -26], [1.25, -24]])(t), ...o,
+  };
+  return p;
+}
+const T_TOUCHE = 0.58, T_LACHE = 0.85, T_FIN = 1.25;
+const DIFF = profil([[0, 4], [0.58, 14], [0.9, 8], [1.25, 0]]); // lean = T - DIFF (flexion de la colonne)
+
+/** Hauteur du point le plus bas des pieds (sol) et abscisse de la pointe du pied avant dans une pose (racine en (0, 1, 0)). */
+const solPose = P => ({ sol: Math.min(P.toL[1] - 0.016, P.heL[1] - 0.024, P.anL[1] - 0.042, P.toR[1] - 0.016, P.heR[1] - 0.024), x: P.toL[0] });
+/** Cible du poignet depuis l'épaule : D devant la pointe du pied avant, à HW du sol. */
+function cibleMains(P, D) { const s = solPose(P); return [D + s.x - P.shR[0], s.sol + HW - P.shR[1]]; }
+/** Bras qui amènent le poignet sur la cible, pour la pose q (l'épaule monte un peu quand le bras est levé : on recalcule avec les bras trouvés). */
+function brasCible(q, D) {
+  let b = brasVers(...cibleMains(mesure(q), D));
+  for (let i = 0; i < 3; i++) b = brasVers(...cibleMains(mesure({ ...q, ...b }), D));
+  return b;
+}
+/** Distance des mains devant la pointe du pied avant : bras tendus, poignets au sol quand le tronc est en bas (T_TOUCHE). */
+const DIST_MAINS = (() => {
+  const q = { ...monteeBase(T_TOUCHE), ar: 60, fa: 60 }, P = mesure(q), s = solPose(P), dy = s.sol + HW - P.shR[1];
+  return P.shR[0] - s.x + Math.sqrt(0.507 * 0.507 - dy * dy);
+})();
+// Entre le toucher des mains et le décollage des pieds : bras tendus (50,5 cm), mains immobiles ; l'épaule tourne autour des mains (angle PSI),
+// la hanche s'en déduit (épaule - tronc) et les jambes (cuisse, tibia) en découlent pour que le pied avant reste à plat au sol.
+const PIED_AV = [-0.15, 0.078]; // cheville du pied avant à plat, par rapport à la pointe du pied (m)
+const T0 = 105, T1 = 130, PSI1 = 15, ARM = 0.505;
+const PSI0 = (() => {
+  const P = mesure({ ...monteeBase(T_TOUCHE), ar: 60, fa: 60 }), s = solPose(P);
+  return Math.atan2(DIST_MAINS - (P.shR[0] - s.x), -(HW - (P.shR[1] - s.sol))) * DEG;
+})();
+function phase2(t) {
+  const T = profil([[T_TOUCHE, T0], [T_LACHE, T1], [1.05, 172], [T_FIN, 180]])(t), psi = profil([[T_TOUCHE, PSI0], [T_LACHE, PSI1], [T_FIN, 0]])(t), b = monteeBase(t);
+  const P = mesure({ ...b, T, lean: T - DIFF(t), ar: psi, fa: psi });
+  const S = [DIST_MAINS - ARM * Math.sin(psi / DEG), HW + ARM * Math.cos(psi / DEG)]; // épaule voulue, depuis la pointe du pied (x) et le sol (y)
+  const hanche = [S[0] - (P.shR[0] - P.hpL[0]), S[1] - (P.shR[1] - P.hpL[1])];
+  // juste avant le décollage le pied avant se soulève de 10 cm à la verticale : ce sont alors les mains (immobiles) qui servent d'appui, la jambe peut partir sans entraîner le corps
+  const lev = 0.10 * facile(Math.min(1, Math.max(0, (t - (T_LACHE - 0.3)) / 0.3)));
+  const j = jambesVers(hanche[0], hanche[1], PIED_AV[0], PIED_AV[1] + lev);
+  // après le décollage, la jambe avant se lève à la verticale (elle rejoint l'autre)
+  const w = t <= T_LACHE ? 0 : facile((t - T_LACHE) / (T_FIN - T_LACHE));
+  const up = profil([[T_LACHE, 0], [1.0, 0.12], [1.12, 0.45], [1.2, 0.8], [T_FIN, 1]])(t);
+  const thL = j.th + (-180 - j.th) * Math.max(w * 0, up), snL = j.sn + (-180 - j.sn) * up;
+  return { ...b, T, lean: T - DIFF(t), thL, snL, anL: t <= T_LACHE ? 0 : 50 * facile(Math.min(1, (t - T_LACHE) / 0.1)), fL: t <= T_LACHE ? 1 : 1 - facile(Math.min(1, (t - T_LACHE) / 0.1)), ar: psi, fa: psi };
+}
+function montee(t, o = {}) {
+  if (t > T_TOUCHE + 1e-9) return { ...phase2(t), ...o };
+  const b = monteeBase(t, o);
+  return { ...b, lean: b.T - DIFF(t) };
+}
+/** Bras à l'instant t : en l'air au départ, puis vers les mains posées (cible fixe par rapport au pied d'appui) ; ensuite ils sont donnés par la pose. */
+function brasATR(t, p) {
+  if (t > T_TOUCHE + 1e-9) return { ar: p.ar, fa: p.fa };
+  const haut = { ar: 180 - p.T, fa: 180 - p.T };
+  const w = profil([[0, 0], [0.12, 0], [T_TOUCHE, 1]])(t);
+  const c = brasCible(p, DIST_MAINS);
+  return { ar: haut.ar + (c.ar - haut.ar) * w, fa: haut.fa + (c.fa - haut.fa) * w };
+}
+/** Clés de la montée (t = 0 … T_FIN), toutes les 0,05 s ; pieds posés au début, mains posées dès T_TOUCHE, pieds lâchés à T_LACHE. */
+function cles(label0) {
+  const keys = [];
+  for (let t = 0; t <= T_FIN + 1e-6; t += 0.05) {
+    const tt = Math.round(t * 100) / 100, p = montee(tt);
+    const o = {};
+    if (tt === 0) o.label = label0;
+    if (Math.abs(tt - 0.6) < 1e-6) { o.label = 'Poser les mains loin devant, bras tendus'; }
+    if (Math.abs(tt - 0.85) < 1e-6) { o.label = 'Lancer la jambe arrière tendue, pousser sur la jambe avant'; }
+    if (Math.abs(tt - 1.25) < 1e-6) o.label = 'ATR : corps aligné et gainé, jambes serrées';
+    const b = brasATR(tt, p);
+    keys.push(KW(tt, { ...p, ...b, wr: 90 - b.fa }, o)); // poignet : la main reste à plat, doigts vers l'avant
+  }
+  return keys;
+}
+/** Descente = la montée à l'envers (on redescend par où on est monté : une jambe après l'autre, les mains partent en dernier). */
+function clesDescente(label0, labelFin) {
+  const keys = cles('').reverse().map(k => ({ ...k, t: (T_FIN - k.t) * 1.7, label: undefined, plant: undefined }));
+  keys[0].label = label0;
+  keys[keys.length - 1].label = labelFin;
+  return keys;
+}
 
 /** Valse : tour sur les mains en ATR (deg = 180 ou 360). */
 export const atrValse = (deg = 180) => {
@@ -109,26 +229,28 @@ export const atrHealy = () => ({
 
 /** ATR face au mur (fiche « ATR » niveau A) : le mur et le bloc triangulaire sont DERRIÈRE l'élève (côté -x).
  * Mains au sol, les pieds montent le plan incliné puis le mur ; ventre face au mur, seuls les pieds le touchent ; on roule en s'éloignant du mur. */
-const MUR_FACE = -0.48; // face du mur (les orteils le touchent en ATR, rien ne le traverse : voir tests/anims.test.mjs)
+/** Montée face au mur : mains posées, bras verticaux, hanches au-dessus des épaules ; les pieds, d'abord sur un bloc au pied du mur, montent le long du mur
+ * (cheville sur une droite verticale) pendant que le tronc s'incline vers le mur. s = 0 (pieds sur le bloc) … 1 (ATR, pointes de pieds contre le mur). */
+const BLOC_H = 0.38, X_MUR = -0.5;
+function poseMur(s) {
+  const T = 176 - 12 * s, base = { T, lean: T, sha: 8, hf: 1, wr: 90, ar: 0, fa: 0, nk: -24 + 10 * s, anL: 0, anR: 0, fL: 0, fR: 0 };
+  const P = mesure({ ...base, thL: -180, snL: -180, thR: -180, snR: -180 });
+  const S = [0, HW + ARM], hip = [S[0] - (P.shR[0] - P.hpL[0]), S[1] - (P.shR[1] - P.hpL[1])];
+  const xa = -0.26 + (-0.12) * s, ya = BLOC_H + 0.1 + (1.74 - BLOC_H - 0.1) * s;
+  const j = jambesVers(hip[0], hip[1], xa, ya);
+  // hanche et genou donnés sans repli à ±180° (les cuisses passent près de la verticale) : pas de tour complet entre deux images
+  return { ...base, hp: [j.th + base.lean, 0, 0], kn: j.th - j.sn };
+}
+const climb = (t0, d, s0, s1, label, n = 10) => Array.from({ length: n }, (_, k) => KW(t0 + d * (k + 1) / n, poseMur(s0 + (s1 - s0) * facile((k + 1) / n)), k === n - 1 && label ? { label } : {}));
 export const atrFaceMur = () => ({
   props: [
-    { k: 'box', x0: MUR_FACE - 0.15, x1: MUR_FACE, z0: -0.9, z1: 0.9, h: 2.2, color: '#475569', solid: false, wall: true },
-    { k: 'wedge', x0: MUR_FACE, x1: MUR_FACE + 0.45, z0: -0.4, z1: 0.4, h0: 0.4, h1: 0, color: '#0ea5e9' },
+    { k: 'box', at: 0.5, ref: 'wrR', dx: 0, x0: X_MUR - 0.15, x1: X_MUR, z0: -0.9, z1: 0.9, h: 2.2, color: '#475569', solid: false, wall: true },
+    { k: 'box', at: 0.5, ref: 'wrR', dx: 0, x0: X_MUR, x1: X_MUR + 0.4, z0: -0.4, z1: 0.4, h: BLOC_H, color: '#0ea5e9' },
   ],
-  keys: chain(
-    [KW(0, { lean: 172, T: 174, th: -25, sn: -35, ar: 6, fa: 6, hf: 1, wr: 88, ff: 0.5, an: 10, nk: -20 }, { label: 'Mains au sol, pieds sur le plan incliné', plant: ALL4 }),
-      KW(0.35, {}, { plant: HANDS }),
-      KW(0.75, { lean: 178, T: 182, th: -45, sn: -150, ar: -2, fa: -2, an: 20, ff: 0, nk: -20 }, { label: 'Monter les pieds contre le mur' }),
-      KW(1.15, { lean: 176, T: 180, th: -110, sn: -170, ar: 2, fa: 2, an: 35, nk: -20 }),
-      KW(1.8, { lean: 162, T: 162, th: -162, sn: -162, ar: 18, fa: 18, an: 45, nk: -22 }, { label: 'Pousser sur les bras tendus, ventre face au mur' })],
-    hold([KW(0, {})], 1.5, { label: 'Tenir 3 secondes, regarder les mains' }),
-    [KW(0, {}),
-      KW(0.4, { lean: 196, T: 200, th: -150, sn: -150, ar: 30, fa: 30, nk: 30 }, { label: 'Rouler en pliant les bras' }),
-      KW(0.75, { lean: 215, T: 228, th: -120, sn: -150, ar: -65, fa: 35, nk: 50 }),
-      KW(1.1, { lean: 270, T: 300, th: 30, sn: -110, ar: 150, fa: 150, nk: 40, hf: 0, wr: 0 }, { plant: [] }),
-      KW(1.45, { lean: 320, T: 360, th: 85, sn: -55, ar: 100, fa: 100, nk: 20, ff: 0.6 }),
-      KW(1.8, { lean: 342, T: 382, th: 78, sn: -32, ar: 120, fa: 120, ff: 1, nk: 0 })],
-  ),
+  keys: [KW(0, poseMur(0), { label: 'Mains au sol, pieds sur le bloc au pied du mur' }), KW(0.5, poseMur(0)),
+    ...climb(0.5, 1.6, 0, 1, 'Monter les pieds contre le mur, ventre face au mur'),
+    KW(4.1, poseMur(1), { label: 'Tenir 3 secondes, regarder les mains' }),
+    ...climb(4.1, 1.6, 1, 0, 'Redescendre les pieds sur le bloc'), KW(6.2, poseMur(0), { label: 'On finit pieds sur le bloc' })],
   thumb: 2.6,
 });
 
@@ -151,11 +273,27 @@ export const placementDosAtrMur = () => ({
   thumb: 2.9,
 });
 
+/** Pose de l'ATR à la fin de la montée, inclinée de `incl` degrés vers le mur (talons contre le tapis) ; bras verticaux, mains à plat. */
+function poseATR(incl = 0, o = {}) {
+  const p = montee(T_FIN), T = 180 + incl;
+  return { ...p, T, lean: T, thL: -180 - incl * 0.6, snL: -180 - incl * 0.6, thR: -180 - incl * 0.6, snR: -180 - incl * 0.6, ar: 0, fa: 0, wr: 90, ...o };
+}
+/** Passage de l'ATR vertical à l'ATR incliné (talons au mur) et retour, échantillonné (la main reste immobile : poses toutes cohérentes). */
+function incline(sens, dt = 0.3, label, amp = 10) {
+  const n = 5;
+  return Array.from({ length: n }, (_, k) => {
+    const x = facile((k + 1) / n), u = sens > 0 ? x : 1 - x;
+    return KW(dt * (k + 1) / n, poseATR(amp * u), k === n - 1 && label ? { label } : {});
+  });
+}
+const MUR_ATR = (at, h = 2.0) => ({ k: 'box', at, ref: 'heR', dx: 0.03, x0: 0, x1: 0.3, z0: -0.9, z1: 0.9, h, color: '#64748b', solid: false, wall: true }); // tapis au mur : les talons le touchent
+
 /** ATR dos au mur (arrivée des talons contre le tapis au mur). */
 export const atrDosMur = () => ({
-  props: [{ k: 'box', x0: 2.33, x1: 2.63, z0: -0.9, z1: 0.9, h: 2.0, color: '#64748b', solid: false, wall: true }], // tapis au mur : les talons le touchent en ATR
-  keys: chain(toLunge(), lungeToATR(), [KW(0, ATR), KW(0.25, { ...ATR, lean: 188, T: 190, th: -186, sn: -186 }, { label: 'Pieds contre le tapis au mur' })],
-    hold([KW(0, {})], 2.4, { label: 'Tenir 3 secondes, regarder les mains' }), atrToLunge(), finish(0.4)),
+  props: [MUR_ATR(T_FIN + 0.3)],
+  keys: chain(cles('Grande fente avant, regard vers les mains'), [KW(0, poseATR(0)), ...incline(1, 0.3, 'Pieds contre le tapis au mur')],
+    hold([KW(0, {})], 2.4, { label: 'Tenir 3 secondes, regarder les mains' }), [KW(0, poseATR(10)), ...incline(-1, 0.3)],
+    clesDescente('Redescendre une jambe après l’autre', 'Finir en fente, bras en haut')),
   thumb: 2.0,
 });
 
@@ -195,3 +333,25 @@ export const atrPlatVentre = () => ({
   ),
   thumb: 1.0,
 });
+
+/** ATR push-ups (pompes en ATR) : dos au mur, talons contre le tapis, plier les bras jusqu'à ce que la tête frôle le sol, repousser. 2 répétitions. */
+export const atrPompes = () => {
+  // épaule au-dessus des mains (bras tendus) puis 31 cm au-dessus : coudes pliés vers l'arrière (côté du dos, vers le mur)
+  const arms = u => (u < 1e-6 ? { ar: 0, fa: 0 } : brasVers(0.01 * u, -(0.505 - 0.195 * u), 1));
+  const pose = u => { const a = arms(u); return poseATR(10, { ...a, wr: 90 - a.fa, nk: -24 + 6 * u }); };
+  const keys = [KW(0, pose(0))];
+  let t = 0;
+  const seg = (d, u0, u1, label) => { for (let k = 1; k <= 6; k++) keys.push(KW(t + d * k / 6, pose(u0 + (u1 - u0) * facile(k / 6)), k === 6 && label ? { label } : {})); t += d; };
+  keys.push(KW(0.5, pose(0))); t = 0.5;
+  seg(1.0, 0, 1, 'Plier les bras : la tête frôle le sol devant les mains, coudes vers l’arrière');
+  seg(1.0, 1, 0, 'Repousser jusqu’à avoir les bras tendus');
+  seg(1.0, 0, 1);
+  seg(1.0, 1, 0, 'Bras tendus, corps aligné');
+  keys.push(KW(t + 0.4, pose(0)));
+  return {
+    props: [MUR_ATR(T_FIN + 0.3)],
+    keys: chain(cles('Grande fente avant, regard vers les mains'), [KW(0, poseATR(0)), ...incline(1, 0.3, 'ATR dos au mur, talons contre le tapis')], keys, [KW(0, poseATR(10)), ...incline(-1, 0.3)],
+      clesDescente('Redescendre une jambe après l’autre', 'Finir en fente, bras en haut')),
+    thumb: 3.2,
+  };
+};

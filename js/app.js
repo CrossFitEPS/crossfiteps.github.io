@@ -3,6 +3,7 @@
 import { AXES, ZONES, CONTRACTIONS, EXERCICES, MOBILES, PARAMETRES_SEANCE, FORMATS, SECURITE, POULS } from './data/exercices.js';
 import { animDef as rawDef } from './anims/index.js';
 import { Player, thumbnail } from './engine/player.js';
+import { initCarnet, pageConnexion, pageCarnet, pageAdmin, majMenu } from './carnet.js';
 
 const app = document.getElementById('app');
 const $ = (s, r = document) => r.querySelector(s);
@@ -10,7 +11,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const exById = id => EXERCICES.find(e => e.id === id);
 const axeById = id => AXES.find(a => a.id === id);
 const zoneTag = z => `<span class="ztag" style="--zc:${ZONES[z].couleur}">${esc(ZONES[z].nom)}</span>`;
-const NIV_COL = { '−': '#22c55e', '=': '#3b82f6', '+': '#ef4444', 1: '#22c55e', 2: '#f59e0b', 3: '#ef4444' };
+const NIV_COL = { '−': '#22c55e', '=': '#3b82f6', '+': '#ef4444', 1: '#22c55e', 2: '#f59e0b', 3: '#ef4444', 4: '#a855f7' };
 const nivBadge = n => `<i class="niv" style="background:${NIV_COL[n] || '#64748b'}">${n === '=' ? '•' : esc(n)}</i>`;
 const ZONE_ORDER = ['cardio', 'haut', 'bas', 'tronc'];
 /** Animation (ou null si elle manque ou plante : la fiche affiche alors « Animation à venir »). */
@@ -483,9 +484,12 @@ function runTimer(st) {
   const ov = document.createElement('div');
   ov.className = 'timer';
   ov.innerHTML = `
-    <div class="tm-top"><span id="tm-where"></span><button class="tm-x" aria-label="Quitter le minuteur">✕ Quitter</button></div>
+    <div class="tm-top">
+      <div class="tm-where"><span id="tm-where"></span><div class="tm-dots" id="tm-dots"></div></div>
+      <button class="tm-x" aria-label="Arrêter le minuteur et fermer"><b>✕</b> Arrêter</button>
+    </div>
     <div class="tm-main">
-      <div class="tm-left">
+      <div class="tm-info">
         <div class="tm-phase" id="tm-phase"></div>
         <div class="tm-time" id="tm-time">0</div>
         <div class="tm-bar"><i id="tm-bar"></i></div>
@@ -523,8 +527,10 @@ function runTimer(st) {
     const K = KIND[s.kind];
     ov.style.setProperty('--tc', K.col);
     $('#tm-phase', ov).textContent = K.label;
-    const effSteps = steps.filter(x => x.kind === 'effort' || x.kind === 'emom');
+    const effSteps = steps.filter(x => x.kind === 'effort' || x.kind === 'emom' || x.kind === 'amrap');
     const k = effSteps.indexOf(s);
+    const passed = steps.slice(0, idx).filter(x => effSteps.includes(x)).length;
+    $('#tm-dots', ov).innerHTML = effSteps.length <= 60 ? effSteps.map((x, j) => `<i class="${j < passed ? 'done' : ''} ${x === s ? 'now' : ''}"></i>`).join('') : '';
     $('#tm-where', ov).textContent = s.kind === 'fin' ? '' : f.amrap ? `${f.nom} · ${st.ids.length} exercices` : s.t ? `Tour ${s.t}/${st.tours}${s.i !== undefined ? ` · exercice ${s.i + 1}/${st.ids.length}` : ''}` : '';
     const e = s.ex && exById(s.ex);
     $('#tm-sub', ov).textContent = s.kind === 'recup' || s.kind === 'repos' || s.kind === 'prep' ? 'Ensuite' : '';
@@ -541,7 +547,6 @@ function runTimer(st) {
     showAnim(s.kind === 'fin' ? null : s.ex);
     if (s.kind === 'fin') { $('#tm-time', ov).textContent = '🏁'; $('#tm-bar', ov).style.width = '100%'; audio.beep(523, 0.25); setTimeout(() => audio.beep(784, 0.5), 260); }
     else if (i > 0) audio.beep(s.kind === 'effort' || s.kind === 'emom' || s.kind === 'amrap' ? 988 : 660, 0.45);
-    void k;
   };
   const tick = now => {
     const dt = (now - last) / 1000; last = now;
@@ -589,7 +594,7 @@ function route() {
   cleanup();
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
   const [a, b, c] = path.split('/');
-  document.querySelectorAll('[data-nav]').forEach(x => x.classList.toggle('on', (x.dataset.nav === 'home' && (!a || a === 'axe' || a === 'exercice' || a === 'zone')) || x.dataset.nav === a));
+  document.querySelectorAll('[data-nav]').forEach(x => x.classList.toggle('on', (x.dataset.nav === 'home' && (!a || a === 'axe' || a === 'exercice' || a === 'zone')) || x.dataset.nav === a || (x.dataset.nav === 'carnet' && ['connexion', 'carnet', 'admin'].includes(a))));
   if (!a) pageHome();
   else if (a === 'axe') pageAxe(b, c);
   else if (a === 'zone') pageZone(b);
@@ -598,14 +603,18 @@ function route() {
   else if (a === 'seance') pageSeance();
   else if (a === 'pouls') pagePouls();
   else if (a === 'securite') pageSecurite();
+  else if (a === 'connexion') pageConnexion();
+  else if (a === 'carnet') pageCarnet(b);
+  else if (a === 'admin') pageAdmin(b, c);
   else pageNotFound();
-  const titles = { axe: axeById(b)?.titre, zone: ZONES[b]?.nom, exercice: exById(b)?.nom, circuit: 'Mon circuit', seance: 'Construire ma séance', pouls: 'Pouls et RPE', securite: 'Sécurité' };
+  const titles = { axe: axeById(b)?.titre, zone: ZONES[b]?.nom, exercice: exById(b)?.nom, circuit: 'Mon circuit', seance: 'Construire ma séance', pouls: 'Pouls et RPE', securite: 'Sécurité', connexion: 'Connexion', carnet: 'Mon carnet', admin: 'Carnets des élèves' };
   document.title = (titles[a] ? titles[a] + ' · ' : '') + 'CrossFit EPS';
   window.scrollTo(0, 0);
   app.focus({ preventScroll: true });
 }
 window.addEventListener('hashchange', route);
-route();
+initCarnet({ app, $, esc, setAccent }).finally(route);
+majMenu();
 
 // ------------------------------------------------------------------ recherche
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

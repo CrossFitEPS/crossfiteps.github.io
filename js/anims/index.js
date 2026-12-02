@@ -12,6 +12,8 @@ const defs = {
   // appui tendu renversé au mur (moteur de Gym EPS)
   'atr-face-mur': R.atrFaceMur,
   'atr-dos-mur': R.atrDosMur,
+  'atr-tenu': R.atrTenu, // ATR sans le mur, tenu 2 s
+  'atr-pompes': R.atrPompes, // ATR push-ups dos au mur
 };
 
 const made = new Map();
