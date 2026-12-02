@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- versions (npm run version) -->
-  <script type="importmap">{"imports":{"./js/anims/blocks.js":"./js/anims/blocks.js?v=088b7666","./js/anims/cardio.js":"./js/anims/cardio.js?v=cee9b4c4","./js/anims/index.js":"./js/anims/index.js?v=a70c193c","./js/anims/pose.js":"./js/anims/pose.js?v=f054d839","./js/anims/renfo.js":"./js/anims/renfo.js?v=e0dbfa61","./js/anims/renversements.js":"./js/anims/renversements.js?v=6d19fdeb","./js/anims/street.js":"./js/anims/street.js?v=e7d67ba2","./js/app.js":"./js/app.js?v=57704101","./js/carnet.js":"./js/carnet.js?v=2300eff3","./js/data/carnet.js":"./js/data/carnet.js?v=82f6afd6","./js/data/exercices.js":"./js/data/exercices.js?v=f5dbe190","./js/engine/math3.js":"./js/engine/math3.js?v=6e822514","./js/engine/player.js":"./js/engine/player.js?v=0a4e16c0","./js/engine/render.js":"./js/engine/render.js?v=6b0f7ef9","./js/engine/render3d.js":"./js/engine/render3d.js?v=f9d4409b","./js/engine/rope.js":"./js/engine/rope.js?v=9393cd18","./js/engine/skeleton.js":"./js/engine/skeleton.js?v=81ec6770","./js/vendor/three.module.min.js":"./js/vendor/three.module.min.js?v=2992ecd7"}}</script>
-  <link rel="stylesheet" href="css/style.css?v=5d1abd87">
+  <script type="importmap">{"imports":{"./js/anims/blocks.js":"./js/anims/blocks.js?v=088b7666","./js/anims/cardio.js":"./js/anims/cardio.js?v=cee9b4c4","./js/anims/index.js":"./js/anims/index.js?v=a70c193c","./js/anims/pose.js":"./js/anims/pose.js?v=f054d839","./js/anims/renfo.js":"./js/anims/renfo.js?v=e0dbfa61","./js/anims/renversements.js":"./js/anims/renversements.js?v=6d19fdeb","./js/anims/street.js":"./js/anims/street.js?v=e7d67ba2","./js/app.js":"./js/app.js?v=cf1b1eda","./js/carnet.js":"./js/carnet.js?v=2300eff3","./js/data/carnet.js":"./js/data/carnet.js?v=82f6afd6","./js/data/exercices.js":"./js/data/exercices.js?v=f5dbe190","./js/engine/math3.js":"./js/engine/math3.js?v=6e822514","./js/engine/player.js":"./js/engine/player.js?v=0a4e16c0","./js/engine/render.js":"./js/engine/render.js?v=6b0f7ef9","./js/engine/render3d.js":"./js/engine/render3d.js?v=f9d4409b","./js/engine/rope.js":"./js/engine/rope.js?v=9393cd18","./js/engine/skeleton.js":"./js/engine/skeleton.js?v=81ec6770","./js/vendor/three.module.min.js":"./js/vendor/three.module.min.js?v=2992ecd7"}}</script>
+  <link rel="stylesheet" href="css/style.css?v=529ae76e">
   <!-- /versions -->
 </head>
 <body>
@@ -34,7 +34,7 @@
     </button>
   </header>
   <main id="app" tabindex="-1"></main>
-  <a class="fab-coeur" href="#/pouls" aria-label="Calculer mon pouls" title="Calculer mon pouls"><span aria-hidden="true">❤️</span></a>
+  <a class="fab-coeur" href="#/pouls" role="button" aria-expanded="false" aria-label="Prendre mon pouls" title="Prendre mon pouls"><span aria-hidden="true">❤️</span></a>
   <div class="search-layer" hidden>
     <div class="search-box" role="dialog" aria-label="Recherche">
       <input type="search" placeholder="Burpee, squat, pectoraux…" aria-label="Nom de l’exercice ou muscle" autocomplete="off">
@@ -55,6 +55,6 @@
       if (m) m.innerHTML = '<div style="max-width:520px;margin:60px auto;text-align:center;font:600 18px Inter,system-ui,sans-serif;color:#e5e7eb"><p>Le site vient d’être mis à jour : il faut recharger la page.</p><button onclick="location.reload()" style="margin-top:12px;min-height:56px;padding:0 26px;border:0;border-radius:14px;background:#f43f5e;color:#fff;font:800 18px Inter,system-ui,sans-serif">🔄 Recharger</button><p style="margin-top:18px;font:500 13px monospace;color:#94a3b8">' + gymErr.map(function (x) { return x.replace(/</g, '&lt;'); }).join('<br>') + '</p></div>';
     }, 5000);
   </script>
-  <script type="module" src="js/app.js?v=57704101"></script>
+  <script type="module" src="js/app.js?v=cf1b1eda"></script>
 </body>
 </html>

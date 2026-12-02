@@ -690,11 +690,66 @@ if (coeur) {
     const y = window.scrollY, d = y - dernierY;
     dernierY = y;
     cumul = Math.sign(d) === Math.sign(cumul) ? cumul + d : d;      // ignore les petits tremblements du doigt
+    if (miniPouls && !miniPouls.hidden) return;                        // panneau ouvert : le cœur reste là
     if (y < 80 || cumul < -12) coeur.classList.remove('cache');
     else if (cumul > 12) coeur.classList.add('cache');
   }, { passive: true });
-  const majCoeur = () => { coeur.hidden = location.hash.startsWith('#/pouls'); coeur.classList.remove('cache'); };
+  const majCoeur = () => { coeur.hidden = location.hash.startsWith('#/pouls'); coeur.classList.remove('cache'); fermerMini(); };
   window.addEventListener('hashchange', majCoeur);
+
+  // ---- mini « Mon pouls » : un panneau en bas à droite (15 s + battements comptés × 4), sans quitter la page
+  // (demande de Gabin 02/12/2026 : version miniature de la page Pouls et RPE, sans le RPE)
+  let miniPouls = null, iv = null;
+  function fermerMini() {
+    if (iv && miniPouls) {   // fermé pendant le compte à rebours : on remet le minuteur à zéro
+      const go = miniPouls.querySelector('#mp-go'), compte = miniPouls.querySelector('#mp-compte');
+      go.disabled = false; go.textContent = '▶ 15 s'; compte.textContent = '15'; compte.classList.remove('on');
+    }
+    clearInterval(iv); iv = null;
+    if (miniPouls) miniPouls.hidden = true;
+    coeur.classList.remove('ouvert'); coeur.setAttribute('aria-expanded', 'false');
+  }
+  const ouvrirMini = () => {
+    if (!miniPouls) {
+      miniPouls = document.createElement('div');
+      miniPouls.className = 'mini-pouls';
+      miniPouls.setAttribute('role', 'dialog');
+      miniPouls.setAttribute('aria-label', 'Prendre mon pouls');
+      miniPouls.innerHTML = `
+        <div class="mp-tete"><b>❤️ Mon pouls</b><button class="mp-x" aria-label="Fermer">✕</button></div>
+        <p class="mp-aide">Deux doigts sur le poignet ou le cou, puis lance les 15 secondes et compte.</p>
+        <button class="mp-go" id="mp-go">▶ 15 s</button>
+        <div class="mp-compte" id="mp-compte" aria-live="polite">15</div>
+        <div class="mp-saisie"><span>J’ai compté</span>
+          <button data-pas="-1" aria-label="Un de moins">−</button>
+          <input id="mp-n" type="number" inputmode="numeric" min="0" max="80" placeholder="?" aria-label="Battements comptés en 15 secondes">
+          <button data-pas="1" aria-label="Un de plus">+</button></div>
+        <p class="mp-res" id="mp-res"></p>`;
+      document.body.append(miniPouls);
+      const go = miniPouls.querySelector('#mp-go'), compte = miniPouls.querySelector('#mp-compte'), n = miniPouls.querySelector('#mp-n'), res = miniPouls.querySelector('#mp-res');
+      const calc = () => { const v = Math.max(0, Math.min(80, Math.round(Number(n.value) || 0))); res.innerHTML = n.value === '' ? '' : `${v} × 4 = <b>${v * 4}</b> battements par minute`; };
+      n.oninput = calc;
+      miniPouls.querySelectorAll('[data-pas]').forEach(b => (b.onclick = () => { n.value = Math.max(0, Math.min(80, (Number(n.value) || (b.dataset.pas > 0 ? 0 : 1)) + +b.dataset.pas)); calc(); }));
+      miniPouls.querySelector('.mp-x').onclick = fermerMini;
+      go.onclick = () => {
+        audio.init();
+        clearInterval(iv);
+        const t0 = performance.now();
+        compte.textContent = 15; compte.classList.add('on'); go.disabled = true; audio.beep(880, 0.25);
+        iv = setInterval(() => {
+          const l = 15 - Math.floor((performance.now() - t0) / 1000);
+          compte.textContent = Math.max(0, l);
+          if (l <= 0) { clearInterval(iv); iv = null; audio.beep(660, 0.6); compte.textContent = 'Stop !'; compte.classList.remove('on'); go.disabled = false; go.textContent = '↻ 15 s'; }
+        }, 100);
+      };
+      // toucher à côté du panneau le ferme
+      document.addEventListener('pointerdown', ev => { if (miniPouls && !miniPouls.hidden && !miniPouls.contains(ev.target) && !coeur.contains(ev.target)) fermerMini(); });
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && miniPouls && !miniPouls.hidden) fermerMini(); });
+    }
+    miniPouls.hidden = false;
+    coeur.classList.add('ouvert'); coeur.classList.remove('cache'); coeur.setAttribute('aria-expanded', 'true');
+  };
+  coeur.addEventListener('click', ev => { ev.preventDefault(); if (miniPouls && !miniPouls.hidden) fermerMini(); else ouvrirMini(); });
   majCoeur();
 }
 

@@ -586,3 +586,22 @@ body.timer-on { overflow: hidden; }
 .auth-form input.pin-in { cursor: pointer; caret-color: transparent; }
 .auth-form input.pin-actif { outline: 3px solid var(--fc); border-color: var(--fc); }
 @keyframes pad-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* mini « Mon pouls » ouvert par le cœur */
+.mini-pouls { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px); z-index: 31; width: min(320px, calc(100vw - 32px)); background: var(--card); border: 1px solid var(--line2); border-radius: 20px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); padding: 14px 16px 12px; display: grid; gap: 8px; animation: mp-in .18s ease-out; }
+.mini-pouls[hidden] { display: none; }
+.mp-tete { display: flex; align-items: center; justify-content: space-between; font-size: 17px; }
+.mp-x { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); font-size: 18px; }
+.mp-aide { margin: 0; color: var(--muted); font-size: 13px; }
+.mp-go { min-height: 52px; border: 0; border-radius: 14px; background: #f43f5e; color: #fff; font: 900 20px var(--font); }
+.mp-go:disabled { opacity: .6; }
+.mp-compte { text-align: center; font: 400 64px/1 var(--display); color: var(--muted); }
+.mp-compte.on { color: #f43f5e; }
+.mp-saisie { display: flex; align-items: center; gap: 6px; }
+.mp-saisie span { font-weight: 800; font-size: 14px; margin-right: auto; }
+.mp-saisie button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); font: 800 22px var(--font); }
+.mp-saisie input { width: 72px; height: 44px; text-align: center; font: 800 20px var(--font); color: var(--text); background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; }
+.mp-res { margin: 0; min-height: 1.4em; text-align: center; font-size: 16px; }
+.mp-res b { color: #f43f5e; font-size: 24px; }
+.fab-coeur.ouvert { transform: scale(.92); box-shadow: 0 0 0 4px #f43f5e55, 0 8px 24px rgba(244, 63, 94, .45); }
+@keyframes mp-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
