@@ -338,13 +338,20 @@ function buildSteps(st) {
   return steps;
 }
 
+/** Lien complet d'un circuit : exercices + format + temps + tours (le carnet le garde pour « Ouvrir mon circuit »). */
+export function lienCircuit(st) {
+  return '#/circuit/' + st.ids.join(',') + `?f=${st.format}&e=${st.effort}&r=${st.recup}&t=${st.tours}&p=${st.entre}`;
+}
 function pageCircuit(fromHash, query) {
   setAccent('#f59e0b');
   const st = loadCirc();
   if (fromHash) { const ids = fromHash.split(',').map(decodeURIComponent).filter(exById); if (ids.length) st.ids = ids; }
-  const qf = new URLSearchParams(query || '').get('f');
+  const q = new URLSearchParams(query || '');
   const applyFormat = id => { const f = FORMATS.find(x => x.id === id); if (!f) return; Object.assign(st, { format: f.id, effort: f.effort, recup: f.recup, tours: f.tours }); };
-  if (qf) applyFormat(qf);
+  if (q.get('f')) applyFormat(q.get('f'));
+  // temps et tours précis (lien enregistré dans le carnet)
+  const num = (k, min, max) => { const v = Number(q.get(k)); return q.get(k) !== null && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : null; };
+  for (const [k, champ, min, max] of [['e', 'effort', 5, 1200], ['r', 'recup', 0, 300], ['t', 'tours', 1, 10], ['p', 'entre', 0, 300]]) { const v = num(k, min, max); if (v !== null) st[champ] = v; }
   saveCirc(st);
   app.innerHTML = `
     <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>Mon circuit</span></nav>
@@ -375,7 +382,7 @@ function pageCircuit(fromHash, query) {
   const fmt = () => FORMATS.find(x => x.id === st.format) || FORMATS[0];
   const changed = () => {
     saveCirc(st);
-    history.replaceState(null, '', '#/circuit' + (st.ids.length ? '/' + st.ids.join(',') : ''));
+    history.replaceState(null, '', st.ids.length ? lienCircuit(st) : '#/circuit');
     render();
   };
   function render() {
@@ -444,7 +451,7 @@ function pageCircuit(fromHash, query) {
   };
   $('#c-clear').onclick = () => { st.ids = []; changed(); };
   $('#c-link').onclick = async () => {
-    const url = location.href.split('#')[0] + '#/circuit/' + st.ids.join(',');
+    const url = location.href.split('#')[0] + lienCircuit(st);
     try { await navigator.clipboard.writeText(url); $('#c-link').textContent = '✓ Lien copié'; } catch { prompt('Copie ce lien :', url); }
     setTimeout(() => { const b = $('#c-link'); if (b) b.textContent = '🔗 Copier le lien'; }, 2000);
   };

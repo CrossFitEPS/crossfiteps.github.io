@@ -540,3 +540,10 @@ body.timer-on { overflow: hidden; }
 .cf-ligne { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--line2); border-radius: 12px; }
 .cf-ligne > b { font-size: 16px; }
 .cf-ligne .cf-cell::before { content: none; }
+
+/* champ « circuit » du carnet */
+.cf-circ { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cf-circ small { flex-basis: 100%; }
+.cf-circ .chip { min-height: 44px; }
+.cf-circ-lien { color: #86efac; font-weight: 800; }
+.cf-table:has(.cf-circ) .cf-row { grid-template-columns: 110px minmax(0, 1.6fr) repeat(calc(var(--cols) - 1), minmax(0, 1fr)); }

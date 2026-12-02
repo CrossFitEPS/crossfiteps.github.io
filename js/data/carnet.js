@@ -5,7 +5,8 @@
 // Une page : { id, titre, sous, consigne, blocs: [...] }. Types de bloc :
 //  - { type: 'tableau', id, titre?, colonnes: [{ id, label, type }], lignes: ['Atelier 1', …] }
 //      types de colonne : 'exercice' (texte avec la liste des exercices proposée), 'niveau' (− = +), 'rpe' (1 à 10),
-//      'pouls' (battements en 15 s, affiche × 4), 'texte'.
+//      'pouls' (battements en 15 s, affiche × 4), 'texte', 'circuit' (bouton « Joindre mon circuit » : lien vers le circuit
+//      préparé dans « Mon circuit », rouvert tel quel). parLigne: ['circuit', 'exercice', …] = un type différent par ligne.
 //  - { type: 'texte', id, label }  (zone de texte libre)
 //  - { type: 'pouls', id, label, aide? }  (une seule valeur : battements en 15 s, avec le calcul × 4)
 
@@ -31,6 +32,8 @@ export const PAGES = [
       {
         type: 'tableau', id: 'formats', titre: 'Les formats d’effort',
         colonnes: [
+          // ajouté le 02/12/2026 (demande de Gabin) : le circuit fait (AMRAP, EMOM) ou l'exercice choisi (Tabata)
+          { id: 'circuit', label: 'Mon circuit / mon exercice', parLigne: ['circuit', 'exercice', 'circuit'] },
           { id: 'pouls', label: 'Pouls 15 s', type: 'pouls' },
           { id: 'rpe', label: 'RPE (1-10)', type: 'rpe' },
           { id: 'ressenti', label: 'Ce que j’ai ressenti', type: 'texte' },

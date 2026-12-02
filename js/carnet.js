@@ -249,9 +249,57 @@ function brancherCompte(recharger) {
 // ------------------------------------------------------------------ le carnet de l'élève
 const EX_NOMS = [...new Set(EXERCICES.map(e => e.nom))].sort((a, b) => a.localeCompare(b, 'fr'));
 
-function champ(col, val, nomChamp, lecture) {
+// ---- champ « circuit » : lien vers un circuit de « Mon circuit » (exercices + format + temps + tours)
+const LIEN_CIRCUIT = /^#\/circuit\/[a-z0-9-]+(,[a-z0-9-]+)*\?f=[a-z0-9-]+(&[a-z]=\d{1,4})*$/;
+const lienValide = v => typeof v === 'string' && LIEN_CIRCUIT.test(v);
+/** Circuit actuellement préparé sur cette tablette (minuteur « Mon circuit »), en lien ; null s'il est vide. */
+function circuitActuel() {
+  try {
+    const st = JSON.parse(localStorage.getItem('crossfiteps:circuit') || 'null');
+    if (!st || !Array.isArray(st.ids) || !st.ids.length) return null;
+    const l = '#/circuit/' + st.ids.join(',') + `?f=${st.format}&e=${st.effort}&r=${st.recup}&t=${st.tours}&p=${st.entre}`;
+    return lienValide(l) ? l : null;
+  } catch { return null; }
+}
+function resumeCircuit(l) {
+  const ids = l.split('?')[0].replace('#/circuit/', '').split(',');
+  const f = (l.match(/f=([a-z0-9-]+)/) || [])[1] || '';
+  const noms = ids.map(id => (EXERCICES.find(e => e.id === id) || {}).nom).filter(Boolean);
+  return `${f.toUpperCase()} · ${noms.join(', ')}`;
+}
+function celluleCircuit(v, nomChamp, lecture) {
+  const esc = ctx.esc;
+  const ok = lienValide(v);
+  if (lecture) return ok ? `<a class="cf-circ-lien" href="${esc(v)}">▶ Voir le circuit</a> <small class="muted">${esc(resumeCircuit(v))}</small>` : '<span class="muted">—</span>';
+  return `<div class="cf-circ" data-circ>
+    <input type="hidden" name="${nomChamp}" value="${ok ? esc(v) : ''}">
+    ${ok ? `<a class="chip cf-circ-lien" href="${esc(v)}">▶ Ouvrir mon circuit</a><small class="muted">${esc(resumeCircuit(v))}</small>` : '<small class="muted">Pas encore joint.</small>'}
+    <button type="button" class="chip" data-joindre>📎 ${ok ? 'Remplacer par' : 'Joindre'} mon circuit</button>
+    ${ok ? '<button type="button" class="chip" data-retirer aria-label="Retirer le circuit">✕</button>' : ''}
+  </div>`;
+}
+/** Boutons « Joindre / Retirer mon circuit » d'un formulaire de carnet (délégation). */
+function brancherCircuits(form) {
+  form.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-joindre], [data-retirer]');
+    if (!b) return;
+    const cell = b.closest('[data-circ]'), inp = cell.querySelector('input[type=hidden]');
+    if (b.matches('[data-joindre]')) {
+      const l = circuitActuel();
+      if (!l) { alert('Aucun circuit préparé sur cette tablette. Va dans « Mon circuit », choisis tes exercices et ton format, puis reviens ici.'); return; }
+      inp.value = l;
+    } else inp.value = '';
+    cell.outerHTML = celluleCircuit(inp.value, inp.name, false);
+    form.dispatchEvent(new Event('input', { bubbles: true }));   // enregistrement automatique
+  });
+}
+
+function champ(col, val, nomChamp, lecture, ligne = 0) {
   const v = val ?? '';
   const esc = ctx.esc;
+  if (col.parLigne) col = { ...col, type: col.parLigne[ligne] || 'texte' };   // type différent selon la ligne
+  if (col.type === 'circuit') return celluleCircuit(v, nomChamp, lecture);
+  if (col.type === 'vide') return '';
   if (lecture) {
     if (col.type === 'pouls' && v !== '') return `${esc(v)} <small class="muted">(${Number(v) * 4}/min)</small>`;
     return v === '' ? '<span class="muted">—</span>' : esc(v);
@@ -279,7 +327,7 @@ function pageHTML(p, donnees = {}, lecture = false) {
     return `<div class="cf-bloc">${b.titre ? `<h3>${esc(b.titre)}</h3>` : ''}
       <div class="cf-table" style="--cols:${b.colonnes.length}">
         <div class="cf-row cf-head"><span></span>${b.colonnes.map(c => `<span>${esc(c.label)}</span>`).join('')}</div>
-        ${b.lignes.map((l, i) => `<div class="cf-row"><b>${esc(l)}</b>${b.colonnes.map(c => `<span class="cf-cell" data-l="${esc(c.label)}">${champ(c, (t[i] || {})[c.id], `${b.id}.${i}.${c.id}`, lecture)}</span>`).join('')}</div>`).join('')}
+        ${b.lignes.map((l, i) => `<div class="cf-row"><b>${esc(l)}</b>${b.colonnes.map(c => `<span class="cf-cell" data-l="${esc(c.label)}">${champ(c, (t[i] || {})[c.id], `${b.id}.${i}.${c.id}`, lecture, i)}</span>`).join('')}</div>`).join('')}
       </div></div>`;
   }).join('');
 }
@@ -294,7 +342,12 @@ function lireForm(form, p) {
     const t = {};
     b.lignes.forEach((_, i) => {
       const row = {};
-      for (const c of b.colonnes) { const v = (fd.get(`${b.id}.${i}.${c.id}`) || '').toString().trim(); if (v) row[c.id] = c.type === 'pouls' ? Math.max(0, Math.min(80, Number(v) || 0)) : v; }
+      for (const c of b.colonnes) {
+        const type = c.parLigne ? c.parLigne[i] : c.type;
+        const v = (fd.get(`${b.id}.${i}.${c.id}`) || '').toString().trim();
+        if (!v || (type === 'circuit' && !lienValide(v))) continue;
+        row[c.id] = type === 'pouls' ? Math.max(0, Math.min(80, Number(v) || 0)) : v;
+      }
       if (Object.keys(row).length) t[i] = row;
     });
     if (Object.keys(t).length) out[b.id] = t;
@@ -352,6 +405,7 @@ export async function pageCarnet(pageId) {
     </form>`;
   brancherGroupe(recharger);
   const form = $('#cf-form'), etat = $('#cf-etat');
+  brancherCircuits(form);
   let minuterie = null;
   const afficher = (s, m) => {
     if (!etat.isConnected) return;          // on a quitté la page : l'envoi continue quand même
@@ -431,6 +485,7 @@ export async function pageAdmin(vue, id) {
     // fiche vierge : on peut la remplir pour montrer, le ×4 du pouls marche, mais rien n'est envoyé
     const vierge = $('#fiche-vierge');
     vierge.onsubmit = ev => ev.preventDefault();
+    brancherCircuits(vierge);
     vierge.addEventListener('input', ev => {
       const x4 = ev.target.closest('.pouls-in')?.querySelector('[data-x4]');
       if (x4) x4.textContent = ev.target.value ? `= ${Number(ev.target.value) * 4}/min` : '';
