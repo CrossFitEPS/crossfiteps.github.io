@@ -681,4 +681,21 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && !layer.hidden) closeSearch();
 });
 
+// ------------------------------------------------------------------ bouton cœur (accès rapide au pouls), toujours en bas à droite
+// Il se cache quand on fait défiler vers le bas et revient dès qu'on remonte (demande de Gabin 02/12/2026).
+const coeur = $('.fab-coeur');
+if (coeur) {
+  let dernierY = window.scrollY, cumul = 0;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY, d = y - dernierY;
+    dernierY = y;
+    cumul = Math.sign(d) === Math.sign(cumul) ? cumul + d : d;      // ignore les petits tremblements du doigt
+    if (y < 80 || cumul < -12) coeur.classList.remove('cache');
+    else if (cumul > 12) coeur.classList.add('cache');
+  }, { passive: true });
+  const majCoeur = () => { coeur.hidden = location.hash.startsWith('#/pouls'); coeur.classList.remove('cache'); };
+  window.addEventListener('hashchange', majCoeur);
+  majCoeur();
+}
+
 window.__gymReady = true;

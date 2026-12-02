@@ -558,3 +558,13 @@ body.timer-on { overflow: hidden; }
 .reps-box input:focus { outline: 2px solid var(--fc); }
 .tm-reps { display: block; margin-top: 6px; font-size: clamp(18px, 3vh, 28px); font-weight: 800; color: var(--muted); }
 .tm-reps.on { color: var(--tc); font-size: clamp(26px, 4.6vh, 46px); }
+
+/* bouton cœur : accès rapide au calcul du pouls, en bas à droite de toutes les pages */
+.fab-coeur { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 30; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; text-decoration: none; font-size: 30px; background: #f43f5e; box-shadow: 0 8px 24px rgba(244, 63, 94, .45), 0 0 0 4px rgba(11, 16, 32, .6); transition: transform .25s ease, opacity .25s ease; }
+.fab-coeur span { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .3)); animation: coeur-bat 1.6s ease-in-out infinite; }
+.fab-coeur:active { transform: scale(.92); }
+.fab-coeur.cache { transform: translateY(120px); opacity: 0; pointer-events: none; }
+.fab-coeur[hidden], body.timer-on .fab-coeur { display: none; }
+@keyframes coeur-bat { 0%, 60%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 30% { transform: scale(.98); } 45% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .fab-coeur span { animation: none; } .fab-coeur { transition: none; } }
+.foot { padding-bottom: 96px; }
