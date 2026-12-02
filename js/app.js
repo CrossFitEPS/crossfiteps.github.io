@@ -722,14 +722,19 @@ if (coeur) {
         <div class="mp-compte" id="mp-compte" aria-live="polite">15</div>
         <div class="mp-saisie"><span>J’ai compté</span>
           <button data-pas="-1" aria-label="Un de moins">−</button>
-          <input id="mp-n" type="number" inputmode="numeric" min="0" max="80" placeholder="?" aria-label="Battements comptés en 15 secondes">
+          <input id="mp-n" type="number" inputmode="numeric" min="0" max="300" placeholder="?" aria-label="Battements comptés en 15 secondes">
           <button data-pas="1" aria-label="Un de plus">+</button></div>
         <p class="mp-res" id="mp-res"></p>`;
       document.body.append(miniPouls);
       const go = miniPouls.querySelector('#mp-go'), compte = miniPouls.querySelector('#mp-compte'), n = miniPouls.querySelector('#mp-n'), res = miniPouls.querySelector('#mp-res');
-      const calc = () => { const v = Math.max(0, Math.min(80, Math.round(Number(n.value) || 0))); res.innerHTML = n.value === '' ? '' : `${v} × 4 = <b>${v * 4}</b> battements par minute`; };
+      const calc = () => {
+        const v = Math.max(0, Math.round(Number(n.value) || 0));
+        res.innerHTML = n.value === '' ? ''
+          : v > 60 ? `⚠️ ${v} en 15 s, c’est impossible : compte bien 15 secondes seulement`
+            : `${v} × 4 = <b>${v * 4}</b> battements par minute`;
+      };
       n.oninput = calc;
-      miniPouls.querySelectorAll('[data-pas]').forEach(b => (b.onclick = () => { n.value = Math.max(0, Math.min(80, (Number(n.value) || (b.dataset.pas > 0 ? 0 : 1)) + +b.dataset.pas)); calc(); }));
+      miniPouls.querySelectorAll('[data-pas]').forEach(b => (b.onclick = () => { n.value = Math.max(0, Math.min(300, (Number(n.value) || (b.dataset.pas > 0 ? 0 : 1)) + +b.dataset.pas)); calc(); }));
       miniPouls.querySelector('.mp-x').onclick = fermerMini;
       go.onclick = () => {
         audio.init();

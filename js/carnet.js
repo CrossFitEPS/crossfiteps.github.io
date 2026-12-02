@@ -367,6 +367,17 @@ function brancherCircuits(form) {
   });
 }
 
+// Pouls : on garde TOUJOURS le nombre tapé par l'élève (bug du 02/12/2026 : tout ce qui dépassait 80 était remplacé
+// par 80 sans prévenir, alors que plusieurs élèves avaient tapé leur pouls par minute). Au-dessus de 60 en 15 s
+// (= 240/min, impossible), c'est sûrement un pouls par minute : on le signale au lieu de le modifier.
+const POULS_15S_MAX = 60;
+const poulsNombre = v => { const n = Math.round(Number(v)); return v !== '' && v !== null && v !== undefined && Number.isFinite(n) && n >= 0 ? Math.min(n, 300) : null; };
+function poulsAide(v) {
+  const n = poulsNombre(v);
+  if (n === null) return '';
+  if (n > POULS_15S_MAX) return `⚠️ ${n} en 15 s, c'est impossible : si c'est ton pouls par minute, tape ${Math.round(n / 4)}`;
+  return `= ${n * 4}/min`;
+}
 function champ(col, val, nomChamp, lecture, ligne = 0) {
   const v = val ?? '';
   const esc = ctx.esc;
@@ -374,12 +385,14 @@ function champ(col, val, nomChamp, lecture, ligne = 0) {
   if (col.type === 'circuit') return celluleCircuit(v, nomChamp, lecture);
   if (col.type === 'vide') return '';
   if (lecture) {
-    if (col.type === 'pouls' && v !== '') return `${esc(v)} <small class="muted">(${Number(v) * 4}/min)</small>`;
+    if (col.type === 'pouls' && v !== '') return Number(v) > POULS_15S_MAX
+      ? `${esc(v)} <small class="muted">(sûrement déjà par minute)</small>`
+      : `${esc(v)} <small class="muted">(${Number(v) * 4}/min)</small>`;
     return v === '' ? '<span class="muted">—</span>' : esc(v);
   }
   if (col.type === 'niveau') return `<div class="niv-pick" role="radiogroup" aria-label="${esc(col.label)}">${['−', '=', '+'].map(n => `<label><input type="radio" name="${nomChamp}" value="${n}" ${v === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>`;
   if (col.type === 'rpe') return `<select name="${nomChamp}" aria-label="${esc(col.label)}"><option value=""></option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option ${String(v) === String(n) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-  if (col.type === 'pouls') return `<div class="pouls-in"><input name="${nomChamp}" type="number" inputmode="numeric" min="0" max="80" value="${esc(v)}" aria-label="${esc(col.label)}"><small class="muted" data-x4>${v !== '' ? `= ${Number(v) * 4}/min` : ''}</small></div>`;
+  if (col.type === 'pouls') return `<div class="pouls-in"><input name="${nomChamp}" type="number" inputmode="numeric" min="0" max="300" value="${esc(v)}" aria-label="${esc(col.label)}"><small class="muted" data-x4>${poulsAide(v)}</small></div>`;
   if (col.type === 'exercice') return `<input name="${nomChamp}" list="cf-exos" maxlength="60" value="${esc(v)}" aria-label="${esc(col.label)}">`;
   return `<input name="${nomChamp}" maxlength="200" value="${esc(v)}" aria-label="${esc(col.label)}">`;
 }
@@ -411,7 +424,7 @@ function lireForm(form, p) {
   const fd = new FormData(form);
   for (const b of p.blocs) {
     if (b.type === 'texte') { const v = (fd.get(b.id) || '').trim(); if (v) out[b.id] = v; continue; }
-    if (b.type === 'pouls') { const v = (fd.get(b.id) || '').toString().trim(); if (v) out[b.id] = Math.max(0, Math.min(80, Number(v) || 0)); continue; }
+    if (b.type === 'pouls') { const n = poulsNombre((fd.get(b.id) || '').toString().trim()); if (n !== null) out[b.id] = n; continue; }
     const t = {};
     b.lignes.forEach((_, i) => {
       const row = {};
@@ -419,7 +432,8 @@ function lireForm(form, p) {
         const type = c.parLigne ? c.parLigne[i] : c.type;
         const v = (fd.get(`${b.id}.${i}.${c.id}`) || '').toString().trim();
         if (!v || (type === 'circuit' && !lienValide(v))) continue;
-        row[c.id] = type === 'pouls' ? Math.max(0, Math.min(80, Number(v) || 0)) : v;
+        if (type === 'pouls') { const n = poulsNombre(v); if (n !== null) row[c.id] = n; }
+        else row[c.id] = v;
       }
       if (Object.keys(row).length) t[i] = row;
     });
@@ -494,7 +508,7 @@ export async function pageCarnet(pageId) {
   // enregistrement automatique 1,2 s après la dernière modification ; immédiat si on change d'élève ou de page
   form.addEventListener('input', ev => {
     const x4 = ev.target.closest('.pouls-in')?.querySelector('[data-x4]');
-    if (x4) x4.textContent = ev.target.value ? `= ${Number(ev.target.value) * 4}/min` : '';
+    if (x4) x4.textContent = poulsAide(ev.target.value);
     etat.textContent = 'Modifications…';
     clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 1200);
   });
@@ -565,7 +579,7 @@ export async function pageAdmin(vue, id) {
     brancherCircuits(vierge);
     vierge.addEventListener('input', ev => {
       const x4 = ev.target.closest('.pouls-in')?.querySelector('[data-x4]');
-      if (x4) x4.textContent = ev.target.value ? `= ${Number(ev.target.value) * 4}/min` : '';
+      if (x4) x4.textContent = poulsAide(ev.target.value);
     });
     $('#cf-vider').onclick = () => { vierge.reset(); vierge.querySelectorAll('[data-x4]').forEach(x => (x.textContent = '')); };
     // liens internes de la page (ne pas changer l'adresse #/admin/…)
