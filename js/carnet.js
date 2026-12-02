@@ -401,7 +401,8 @@ function champ(col, val, nomChamp, lecture, ligne = 0) {
     return v === '' ? '<span class="muted">—</span>' : esc(v);
   }
   if (col.type === 'niveau') return `<div class="niv-pick" role="radiogroup" aria-label="${esc(col.label)}">${['−', '=', '+'].map(n => `<label><input type="radio" name="${nomChamp}" value="${n}" ${v === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>`;
-  if (col.type === 'rpe') return `<select name="${nomChamp}" aria-label="${esc(col.label)}"><option value=""></option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option ${String(v) === String(n) ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  // RPE : 10 boutons à toucher (plus rapide qu'une liste déroulante) ; on retouche le même pour l'enlever
+  if (col.type === 'rpe') return `<div class="rpe-pick" role="radiogroup" aria-label="${esc(col.label)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<label><input type="radio" name="${nomChamp}" value="${n}" ${String(v) === String(n) ? 'checked' : ''}><span style="--r:${n}">${n}</span></label>`).join('')}</div>`;
   if (col.type === 'pouls') return `<div class="pouls-in"><input name="${nomChamp}" type="text" inputmode="numeric" maxlength="5" value="${esc(v)}" aria-label="${esc(col.label)}"><small class="muted" data-x4>${poulsAide(v)}</small></div>`;
   if (col.type === 'exercice') return `<input name="${nomChamp}" list="cf-exos" maxlength="60" value="${esc(v)}" aria-label="${esc(col.label)}">`;
   return `<input name="${nomChamp}" maxlength="200" value="${esc(v)}" aria-label="${esc(col.label)}">`;
@@ -430,17 +431,21 @@ function pageHTML(p, donnees = {}, lecture = false) {
 
 /** Lit le formulaire → { bloc: { ligne: { colonne: valeur } } ou texte }. */
 function lireForm(form, p) {
-  const out = {};
   const fd = new FormData(form);
+  return lireValeurs(n => fd.get(n), p);
+}
+/** Même chose à partir d'une fonction nom de champ → valeur (sert aussi à la fiche du groupe). */
+function lireValeurs(get, p) {
+  const out = {};
   for (const b of p.blocs) {
-    if (b.type === 'texte') { const v = (fd.get(b.id) || '').trim(); if (v) out[b.id] = v; continue; }
-    if (b.type === 'pouls') { const n = poulsNombre((fd.get(b.id) || '').toString().trim()); if (n !== null) out[b.id] = n; continue; }
+    if (b.type === 'texte') { const v = (get(b.id) || '').toString().trim(); if (v) out[b.id] = v; continue; }
+    if (b.type === 'pouls') { const n = poulsNombre((get(b.id) || '').toString().trim()); if (n !== null) out[b.id] = n; continue; }
     const t = {};
     b.lignes.forEach((_, i) => {
       const row = {};
       for (const c of b.colonnes) {
         const type = c.parLigne ? c.parLigne[i] : c.type;
-        const v = (fd.get(`${b.id}.${i}.${c.id}`) || '').toString().trim();
+        const v = (get(`${b.id}.${i}.${c.id}`) || '').toString().trim();
         if (!v || (type === 'circuit' && !lienValide(v))) continue;
         if (type === 'pouls') { const n = poulsNombre(v); if (n !== null) row[c.id] = n; }
         else row[c.id] = v;
@@ -452,11 +457,13 @@ function lireForm(form, p) {
   return out;
 }
 
-export async function pageCarnet(pageId) {
+export async function pageCarnet(pageId, vue) {
   const { app, $, esc, setAccent } = ctx;
   setAccent('#22c55e');
   if (!moi) { location.replace('#/connexion'); return; }
+  if (vue === 'groupe') return pageGroupe(pageId);
   if (moi.admin && groupe.length === 1) { location.replace('#/admin'); return; }
+  const nbEleves = groupe.filter(c => !c.admin).length;
   const compte = moi;                       // tout ce qui suit est au nom de CET élève, même s'il change pendant un envoi
   const recharger = () => pageCarnet(pageId);
   // carnet déjà chargé → affichage immédiat ; sinon on le demande au serveur
@@ -479,6 +486,8 @@ export async function pageCarnet(pageId) {
       <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>Mon carnet</span></nav>
       ${barreGroupe()}
       <div class="page-head page-enter"><div><h1>Carnet de <em>${esc(compte.prenom)}</em></h1><p>Une page par séance. Remplis celle que ton professeur te demande.</p></div></div>
+      ${nbEleves > 1 ? `<div class="panel gr-entree page-enter"><h2>👥 Remplir pour tout le groupe</h2><p class="muted">Les ${nbEleves} élèves de la tablette sur un seul écran : chacun remplit sa ligne, tout part dans le carnet de chacun.</p>
+        <div class="gr-entree-btns">${[...PAGES].reverse().map(q => `<a class="seq-go" href="#/carnet/${q.id}/groupe">${esc(q.titre)}</a>`).join('')}</div></div>` : ''}
       <div class="grid info-grid page-enter">${PAGES.map(q => {
         const d = carnet[q.id];
         return `<a class="info-card" href="#/carnet/${q.id}"><span class="ico">${d ? '✅' : '📝'}</span><div><h3>${esc(q.titre)}</h3><p>${esc(q.sous)} · ${d ? 'remplie le ' + new Date(d.maj).toLocaleDateString('fr-FR') : 'à remplir'}</p></div></a>`;
@@ -492,7 +501,8 @@ export async function pageCarnet(pageId) {
   app.innerHTML = `
     <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <a href="#/carnet">Carnet</a> › <span>${esc(p.titre)}</span></nav>
     ${barreGroupe()}
-    <div class="page-head page-enter"><div><h1>${esc(p.titre)}</h1><p>${esc(p.sous)} · <b class="cf-proprio">${esc(compte.prenom)} ${esc(compte.nom)}</b></p></div></div>
+    <div class="page-head page-enter"><div><h1>${esc(p.titre)}</h1><p>${esc(p.sous)} · <b class="cf-proprio">${esc(compte.prenom)} ${esc(compte.nom)}</b></p>
+      ${nbEleves > 1 ? `<p><a class="chip" href="#/carnet/${p.id}/groupe">👥 Remplir pour tout le groupe</a></p>` : ''}</div></div>
     <form class="panel cf-page page-enter" id="cf-form" autocomplete="off">
       <label class="cf-date"><span>Date</span><input type="date" name="date" value="${esc(d.date || new Date().toISOString().slice(0, 10))}"></label>
       <p class="cf-consigne">${esc(p.consigne)}</p>
@@ -503,6 +513,7 @@ export async function pageCarnet(pageId) {
   brancherGroupe(recharger);
   const form = $('#cf-form'), etat = $('#cf-etat');
   brancherCircuits(form);
+  brancherDecocher(form);
   let minuterie = null;
   const afficher = (s, m) => {
     if (!etat.isConnected) return;          // on a quitté la page : l'envoi continue quand même
@@ -520,6 +531,138 @@ export async function pageCarnet(pageId) {
     const x4 = ev.target.closest('.pouls-in')?.querySelector('[data-x4]');
     if (x4) x4.textContent = poulsAide(ev.target.value);
     etat.textContent = 'Modifications…';
+    clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 1200);
+  });
+  form.onsubmit = ev => { ev.preventDefault(); enregistrer(); };
+  const avantDeQuitter = () => { if (minuterie) enregistrer(); };
+  app.querySelectorAll('[data-g], .tg-ajout').forEach(b => b.addEventListener('pointerdown', avantDeQuitter));
+  window.addEventListener('hashchange', avantDeQuitter, { once: true });
+}
+
+/** Niveau et RPE : toucher une 2e fois le bouton déjà choisi l'enlève (erreur de doigt). */
+function brancherDecocher(form) {
+  let etait = null;
+  const sel = '.niv-pick label, .rpe-pick label';
+  form.addEventListener('pointerdown', ev => { const l = ev.target.closest(sel); etait = l && l.querySelector('input').checked ? l : null; });
+  form.addEventListener('click', ev => {
+    const l = ev.target.closest(sel);
+    if (l && l === etait) { ev.preventDefault(); const i = l.querySelector('input'); i.checked = false; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    etait = null;
+  });
+}
+
+// ------------------------------------------------------------------ fiche du groupe (tous les élèves de la tablette sur un écran)
+// Demande de Gabin 03/12/2026 : une seule tablette par groupe, remplir les fiches une par une est trop long.
+// Écran construit tout seul à partir de la page (js/data/carnet.js), donc valable pour chaque nouvelle séance :
+//  - colonnes « communes » (par défaut exercice et circuit : le groupe fait le même atelier) : une case pour le groupe,
+//    recopiée dans le carnet de chacun SEULEMENT si on la modifie ici (sinon chacun garde la sienne) ;
+//    `commun: true / false` sur une colonne change ce réglage ;
+//  - tout le reste (niveau, RPE, pouls, textes) : une ligne par élève.
+// Chaque élève est enregistré à son nom (file d'attente habituelle), seulement si SA fiche a changé.
+const COMMUN_DEFAUT = ['exercice', 'circuit'];
+const typeDe = (c, i) => c.parLigne ? (c.parLigne[i] || 'texte') : c.type;
+const estCommun = (c, i) => c.commun ?? COMMUN_DEFAUT.includes(typeDe(c, i));
+/** Valeur enregistrée d'un champ (« bloc », « bloc.ligne.colonne » ou « date »), '' si vide. */
+function valeurDe(d, nom) {
+  const [b, i, c] = nom.split('.');
+  const v = c === undefined ? d[b] : ((d[b] || {})[i] || {})[c];
+  return v === undefined || v === null ? '' : String(v);
+}
+
+async function pageGroupe(pageId) {
+  const { app, $, esc } = ctx;
+  const p = PAGES.find(x => x.id === pageId);
+  const ici = location.hash;
+  const recharger = () => pageGroupe(pageId);
+  if (!p || groupe.filter(c => !c.admin).length < 1) { location.replace('#/carnet'); return; }
+  // carnets de tout le groupe
+  const manquants = groupe.filter(c => !c.admin && !caches.has(c.jeton));
+  if (manquants.length) {
+    app.innerHTML = `<nav class="crumbs page-enter"><a href="#/">Accueil</a> › <a href="#/carnet">Carnet</a> › <span>Groupe</span></nav><p class="muted">Chargement des carnets du groupe…</p>`;
+    try { await Promise.all(manquants.map(async c => caches.set(c.jeton, await appel('crossfit_carnet', {}, c)))); }
+    catch (e) {
+      if (location.hash !== ici) return;
+      app.innerHTML = `${barreGroupe()}<div class="page-head"><div><h1>Oups</h1><p>${esc(e.message)}</p><p><button class="chip" id="cf-re">↻ Réessayer</button></p></div></div>`;
+      brancherGroupe(recharger); const re = $('#cf-re'); if (re) re.onclick = recharger;
+      return;
+    }
+    if (location.hash !== ici) return;
+  }
+  const liste = groupe.filter(c => !c.admin && caches.has(c.jeton));
+  const donneesDe = c => { const a = attente.get(c.jeton + '|' + p.id); return JSON.parse(JSON.stringify((a && a.donnees) || (cacheDe(c)[p.id] || {}).donnees || {})); };
+  const avant = liste.map(donneesDe);
+  // cases communes : on montre la première valeur déjà remplie dans le groupe
+  const communs = new Map();   // nom → valeur affichée au départ
+  const premier = nom => avant.map(d => valeurDe(d, nom)).find(v => v !== '') || '';
+  communs.set('date', premier('date') || new Date().toISOString().slice(0, 10));
+  for (const b of p.blocs) if (b.type === 'tableau') b.lignes.forEach((_, i) => b.colonnes.forEach(c => { if (estCommun(c, i)) communs.set(`${b.id}.${i}.${c.id}`, premier(`${b.id}.${i}.${c.id}`)); }));
+
+  const nomCourt = c => `${esc(c.prenom)} ${esc(c.nom.slice(0, 1))}.`;
+  const cellule = (label, html) => `<div class="gr-cell"><small>${esc(label)}</small>${html}</div>`;
+  const ligneEleve = (k, html) => `<div class="gr-el"><b class="gr-nom">${nomCourt(liste[k])}</b><div class="gr-cells">${html}</div></div>`;
+  const blocHTML = b => {
+    if (b.type === 'pouls') return `<section class="cf-bloc gr-bloc"><h3>${esc(b.label)} <small class="muted">(battements en 15 s)</small></h3>${b.aide ? `<p class="muted small">${esc(b.aide)}</p>` : ''}
+      <div class="gr-els">${liste.map((_, k) => ligneEleve(k, champ({ type: 'pouls', label: b.label }, valeurDe(avant[k], b.id), `${k}:${b.id}`, false))).join('')}</div></section>`;
+    if (b.type === 'texte') return `<section class="cf-bloc gr-bloc"><h3>${esc(b.label)}</h3>
+      <div class="gr-els">${liste.map((_, k) => ligneEleve(k, `<textarea name="${k}:${b.id}" rows="2" maxlength="1500" aria-label="${esc(b.label)}">${esc(valeurDe(avant[k], b.id))}</textarea>`)).join('')}</div></section>`;
+    return `<section class="cf-bloc gr-bloc">${b.titre ? `<h3>${esc(b.titre)}</h3>` : ''}${b.lignes.map((l, i) => {
+      const com = b.colonnes.filter(c => typeDe(c, i) !== 'vide' && estCommun(c, i));
+      const ind = b.colonnes.filter(c => typeDe(c, i) !== 'vide' && !estCommun(c, i));
+      return `<div class="gr-atelier"><h4>${esc(l)}</h4>
+        ${com.length ? `<div class="gr-commun">${com.map(c => cellule(`${c.label} · pour tout le groupe`, champ(c, communs.get(`${b.id}.${i}.${c.id}`), `g:${b.id}.${i}.${c.id}`, false, i))).join('')}</div>` : ''}
+        ${ind.length ? `<div class="gr-els">${liste.map((_, k) => ligneEleve(k, ind.map(c => cellule(c.label, champ(c, valeurDe(avant[k], `${b.id}.${i}.${c.id}`), `${k}:${b.id}.${i}.${c.id}`, false, i))).join(''))).join('')}</div>` : ''}
+      </div>`;
+    }).join('')}</section>`;
+  };
+  app.innerHTML = `
+    <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <a href="#/carnet">Carnet</a> › <span>${esc(p.titre)} · groupe</span></nav>
+    ${barreGroupe()}
+    <div class="page-head page-enter"><div><h1>${esc(p.titre)} <em>· le groupe</em></h1><p>${liste.map(c => `${esc(c.prenom)} ${esc(c.nom)}`).join(', ')}</p></div></div>
+    <form class="panel cf-page gr-page page-enter" id="cf-form" autocomplete="off">
+      <label class="cf-date"><span>Date</span><input type="date" name="g:date" value="${esc(communs.get('date'))}"></label>
+      <p class="cf-consigne">${esc(p.consigne)} <b>Chacun remplit sa ligne ; l’exercice se note une fois pour tout le groupe.</b></p>
+      ${p.blocs.map(blocHTML).join('')}
+      <datalist id="cf-exos">${EX_NOMS.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <div class="cf-save gr-save"><button type="submit" class="seq-go">💾 Enregistrer</button>
+        <div class="gr-etats" role="status">${liste.map((c, k) => `<span class="gr-etat" data-k="${k}">${nomCourt(c)} <i>${(cacheDe(c)[p.id] ? '✓' : '')}</i></span>`).join('')}</div></div>
+    </form>`;
+  brancherGroupe(recharger);
+  const form = $('#cf-form');
+  brancherCircuits(form);
+  brancherDecocher(form);
+  // fiche de chaque élève d'après l'écran
+  const construire = k => {
+    const fd = new FormData(form);
+    const get = nom => {
+      if (communs.has(nom)) {
+        const v = (fd.get('g:' + nom) ?? '').toString();
+        const mien = valeurDe(avant[k], nom);
+        return v !== communs.get(nom) ? v : (mien !== '' ? mien : v);   // modifiée ici → pour tous ; sinon chacun garde la sienne
+      }
+      return fd.get(`${k}:${nom}`);
+    };
+    return { ...lireValeurs(get, p), date: get('date') };
+  };
+  const derniers = liste.map((_, k) => JSON.stringify(construire(k)));   // l'écran tel qu'il s'ouvre : rien à envoyer
+  const afficher = k => (s, m) => {
+    const e = form.querySelector(`.gr-etat[data-k="${k}"] i`); if (!e) return;
+    e.textContent = s === 'ok' ? '✓' : s === 'reseau' ? '⏳' : '⚠️';
+    e.title = s === 'erreur' ? m : s === 'reseau' ? 'Pas de réseau : on réessaie toutes les 5 s' : '';
+  };
+  let minuterie = null;
+  const enregistrer = () => {
+    clearTimeout(minuterie); minuterie = null;
+    liste.forEach((c, k) => {
+      const d = construire(k), s = JSON.stringify(d);
+      if (s === derniers[k]) return;          // rien de changé pour cet élève
+      derniers[k] = s;
+      const e = form.querySelector(`.gr-etat[data-k="${k}"] i`); if (e) e.textContent = '…';
+      aEnvoyer(c, p.id, d, afficher(k));
+    });
+  };
+  form.addEventListener('input', ev => {
+    const x4 = ev.target.closest && ev.target.closest('.pouls-in')?.querySelector('[data-x4]');
+    if (x4) x4.textContent = poulsAide(ev.target.value);
     clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 1200);
   });
   form.onsubmit = ev => { ev.preventDefault(); enregistrer(); };

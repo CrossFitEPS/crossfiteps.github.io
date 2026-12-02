@@ -637,7 +637,7 @@ function route() {
   else if (a === 'pouls') pagePouls();
   else if (a === 'securite') pageSecurite();
   else if (a === 'connexion') pageConnexion();
-  else if (a === 'carnet') pageCarnet(b);
+  else if (a === 'carnet') pageCarnet(b, c);
   else if (a === 'admin') pageAdmin(b, c);
   else pageNotFound();
   const titles = { axe: axeById(b)?.titre, zone: ZONES[b]?.nom, exercice: exById(b)?.nom, circuit: 'Mon circuit', seance: 'Construire ma séance', pouls: 'Pouls et RPE', securite: 'Sécurité', connexion: 'Connexion', carnet: 'Mon carnet', admin: 'Carnets des élèves' };

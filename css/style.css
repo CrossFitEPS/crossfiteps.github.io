@@ -608,3 +608,40 @@ body.timer-on { overflow: hidden; }
 
 /* iPad : pas de zoom quand on touche 2 fois vite un bouton (+ / −, pavé du code…) ; le zoom à 2 doigts reste possible */
 button, a, input, select, label, summary, .chip { touch-action: manipulation; }
+
+/* RPE en 10 boutons (03/12/2026) : couleur du vert (facile) au rouge (maximal) */
+.rpe-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+.rpe-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.rpe-pick span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--line2); font-size: 17px; font-weight: 900; color: var(--muted); cursor: pointer;
+  --c: hsl(calc(130 - var(--r) * 13) 75% 50%); }
+.rpe-pick input:checked + span { border-color: var(--c); background: color-mix(in srgb, var(--c) 35%, var(--bg2)); color: var(--text); }
+.rpe-pick input:focus-visible + span { outline: 3px solid var(--fc); }
+
+/* Fiche du groupe : tous les élèves de la tablette sur un écran */
+.gr-entree h2 { margin: 0 0 4px; }
+.gr-entree-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.gr-bloc { margin-top: 18px; }
+.gr-atelier { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 10px; background: var(--bg2); }
+.gr-atelier h4 { margin: 0 0 8px; font-size: 17px; }
+.gr-commun { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--line2); }
+.gr-commun .gr-cell { flex: 1 1 320px; }
+.gr-els { display: grid; gap: 6px; }
+.gr-el { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; padding: 6px 0; }
+.gr-el + .gr-el { border-top: 1px solid var(--line); }
+.gr-nom { font-size: 16px; }
+.gr-cells { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; }
+.gr-cell { display: grid; gap: 3px; min-width: 0; }
+.gr-cell > small { color: var(--muted); font-size: 12px; font-weight: 800; }
+.gr-el input:not([type=radio]):not([type=hidden]), .gr-commun input:not([type=hidden]), .gr-bloc textarea {
+  width: 100%; font: 600 16px var(--font); color: var(--text); background: var(--card); border: 1px solid var(--line2);
+  border-radius: 10px; padding: 8px 10px; min-height: 48px;
+}
+.gr-bloc textarea { min-height: 60px; }
+.gr-el .pouls-in input { width: 84px; }
+.niv-pick label, .rpe-pick label { position: relative; }
+.gr-etats { display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-etat { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line2); font-weight: 800; font-size: 14px; }
+.gr-etat i { font-style: normal; }
+.gr-save { position: sticky; bottom: 0; background: var(--card); padding: 10px 0; z-index: 3; }
+@media (max-width: 600px) { .gr-el { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .rpe-pick span { width: 40px; } }
