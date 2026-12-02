@@ -185,6 +185,8 @@ export function pageConnexion() {
     mode = m;
     app.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === m)));
     form.querySelector('.auth-confirm').hidden = m !== 'inscription';
+    form.mdp2.required = m === 'inscription';   // 2 fois le mot de passe seulement pour créer un compte
+    if (m !== 'inscription') form.mdp2.value = '';
     form.querySelector('.auth-go').textContent = m === 'inscription' ? 'Créer mon compte' : 'Se connecter';
     $('#auth-msg').textContent = '';
   };

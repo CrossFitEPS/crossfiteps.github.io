@@ -568,3 +568,4 @@ body.timer-on { overflow: hidden; }
 @keyframes coeur-bat { 0%, 60%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 30% { transform: scale(.98); } 45% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .fab-coeur span { animation: none; } .fab-coeur { transition: none; } }
 .foot { padding-bottom: 96px; }
+.auth-form label[hidden] { display: none; }   /* « Retape le mot de passe » : seulement pour créer un compte */
