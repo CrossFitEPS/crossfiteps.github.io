@@ -145,6 +145,24 @@ export const EXERCICES = [
     anim: 'squat-jump',
   },
   {
+    // Demande de Gabin (02/12/2026) : différent du step-up du renforcement : jamais les 2 pieds sur le banc ;
+    // pied droit sur le banc, on pousse, on saute, on CHANGE DE JAMBE EN L'AIR, on retombe pied gauche sur le banc
+    // (amorti sur une jambe) et pied droit au sol, puis on recommence de l'autre côté.
+    id: 'step-up-saute', nom: 'Step-up sauté', axe: 'cardio', zone: 'bas', contraction: 'pliometrique',
+    muscles: ['Quadriceps', 'Fessiers', 'Mollets', 'Cœur et souffle'],
+    standards: { depart: 'Un pied posé à plat sur un banc bas solide, l’autre au sol.', atteindre: 'Pousser sur le pied du banc, sauter et changer de jambe en l’air.', arrivee: 'Retomber avec l’autre pied sur le banc, en amortissant, et le premier pied au sol. Jamais les deux pieds sur le banc.' },
+    consignes: ['Poser tout le pied sur le banc.', 'Pousser fort sur cette jambe, bras qui accompagnent comme en course.', 'En l’air, inverser les jambes : le pied du banc descend, l’autre monte.', 'Retomber pied à plat sur le banc, genou fléchi, pour amortir, puis repartir aussitôt : pied droit, pied gauche, pied droit…'],
+    securite: ['Banc stable, qui ne glisse pas, collé contre un mur ou tenu.', 'Réception sur tout le pied, genou dans l’axe du pied.', 'Arrêter dès que l’appui devient imprécis (fatigue).'],
+    erreur: 'Poser les deux pieds sur le banc, ou atterrir sur la pointe du pied au bord du banc.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Hauteur du banc', moins: 'Marche basse (20 cm)', plus: 'Banc plus haut (40 cm)' },
+      { p: 'Saut', moins: 'Changer de pied sans vraiment décoller (pas alternés)', plus: 'Saut le plus haut possible avant de changer de jambe' },
+      { p: 'Enchaînement', moins: 'Se stabiliser 2 s après chaque réception', plus: 'Sauts enchaînés sans pause' },
+    ],
+    anim: 'step-up-saute',
+  },
+  {
     id: 'gammes', nom: 'Gammes de course', axe: 'cardio', zone: 'cardio', contraction: 'dynamique',
     muscles: ['Quadriceps', 'Ischio-jambiers', 'Mollets'],
     standards: { depart: 'Debout derrière un plot.', atteindre: 'Montées de genoux à l’horizontale, talons aux fesses, pas chassés jusqu’au plot à 10 m.', arrivee: 'Arrivée au plot, retour en trottinant.' },

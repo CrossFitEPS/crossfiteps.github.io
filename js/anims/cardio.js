@@ -473,8 +473,66 @@ function slalom() {
   };
 }
 
+// ------------------------------------------------------------------ step-up sauté : sauts alternés sur un banc, jamais deux pieds sur le banc
+const SAU_BANC = { k: 'box', x0: 0.75, x1: 1.4, z0: -0.3, z1: 0.3, h: 0.4, color: '#b45309' };
+// angles (cuisse, tibia) pour poser une cheville à (dx, dy) de la hanche, genou vers l'avant
+const sauLeg = (dx, dy) => {
+  const a = 0.41, b = 0.4;
+  let D = Math.hypot(dx, dy);
+  if (D > a + b - 0.005) { const k = (a + b - 0.005) / D; dx *= k; dy *= k; D = a + b - 0.005; }
+  const phi = Math.atan2(dx, -dy);
+  const al = Math.acos(Math.max(-1, Math.min(1, (a * a + D * D - b * b) / (2 * a * D))));
+  const be = Math.acos(Math.max(-1, Math.min(1, (b * b + D * D - a * a) / (2 * b * D))));
+  return { th: (phi + al) * 180 / Math.PI, sn: (phi - be) * 180 / Math.PI };
+};
+const sauOther = s => (s === 'R' ? 'L' : 'R');
+// Pose : bassin en (x, y), jambe « s » (celle du banc au départ) et jambe opposée décrites par la cheville relative à la hanche [dx, dy, pied à plat, pointe]
+const sauPose = (t, s, x, y, A, B, T, arms, meta) => {
+  const o = sauOther(s);
+  const la = sauLeg(A[0], A[1]), lb = sauLeg(B[0], B[1]);
+  const c = {
+    lean: 0, T, nk: 0, hpa: 4,
+    ['th' + s]: la.th, ['sn' + s]: la.sn, ['f' + s]: A[2], ['an' + s]: A[3],
+    ['th' + o]: lb.th, ['sn' + o]: lb.sn, ['f' + o]: B[2], ['an' + o]: B[3],
+    ['ar' + s]: arms[0], ['fa' + s]: arms[1], ['ar' + o]: arms[2], ['fa' + o]: arms[3],
+  };
+  const k = KW(t, c, meta);
+  k.c.x = x;
+  return k;
+};
+// un saut : au début la jambe « s » est sur le banc, à la fin c'est l'autre (même pose, côtés échangés)
+const sauJump = (t0, s, lab) => {
+  const L = (i) => (lab ? lab[i] : undefined);
+  return [
+    sauPose(t0 + 0.12, s, 0.70, 0.90, [0.25, -0.38, 1, 0], [-0.25, -0.77, 1, 0], 14, [10, 25, -10, 20], L(0)),
+    sauPose(t0 + 0.26, s, 0.76, 1.10, [0.19, -0.57, 1, 0], [-0.20, -0.74, 0, 22], 10, [60, 70, -35, -20], L(1)),
+    { ...sauPose(t0 + 0.38, s, 0.78, 1.33, [0.12, -0.74, 0, 45], [-0.12, -0.76, 0, 30], 6, [85, 90, -50, -30], L(2)), fly: -0.085 },
+    sauPose(t0 + 0.47, s, 0.76, 1.25, [0.00, -0.60, 0, 42], [0.04, -0.66, 0, 25], 6, [70, 85, -42, -25], L(3)),
+    sauPose(t0 + 0.56, s, 0.73, 1.12, [-0.16, -0.66, 0, 38], [0.24, -0.62, 0, 12], 7, [50, 70, -30, -20], L(4)),
+    sauPose(t0 + 0.65, s, 0.71, 1.0, [-0.23, -0.74, 0, 32], [0.28, -0.58, 0, 6], 9, [30, 50, -20, -10]),
+    { ...sauPose(t0 + 0.72, s, 0.70, 0.94, [-0.25, -0.80, 1, 0], [0.25, -0.41, 1, 0], 11, [-10, 20, 10, 25], L(5)), land: true },
+    sauPose(t0 + 0.84, s, 0.70, 0.88, [-0.25, -0.75, 1, 0], [0.25, -0.35, 1, 0], 15, [-10, 20, 10, 25]),
+  ];
+};
+function stepUpSaute() {
+  const lab = [
+    'Pousser sur la jambe du banc', 'Pousser fort : le corps décolle', 'En l’air : changer de jambe',
+    'Le pied du banc descend, l’autre monte', 'Retomber sur l’autre pied, sur le banc, amortir',
+  ];
+  const k = [sauPose(0, 'R', 0.70, 0.90, [0.25, -0.38, 1, 0], [-0.25, -0.77, 1, 0], 14, [10, 25, -10, 20], { label: 'Pied droit sur le banc', drive: true })];
+  k[0].drive = true;
+  let s = 'R';
+  for (let i = 0; i < 4; i++) {
+    k.push(...sauJump(0.35 + i * 0.95, s, i === 0 ? lab : null));
+    s = sauOther(s);
+  }
+  k.push(sauPose(0.35 + 4 * 0.95 + 0.4, s, 0.70, 0.90, [0.25, -0.38, 1, 0], [-0.25, -0.77, 1, 0], 14, [10, 25, -10, 20]));
+  return { keys: k, props: [SAU_BANC], thumb: 0.35 };
+}
+
 export const DEFS = {
-  burpee: () => ({ keys: chain(burpee('std'), burpee('std')), thumb: 1.5 }),
+  'step-up-saute': stepUpSaute,
+  burpee:() => ({ keys: chain(burpee('std'), burpee('std')), thumb: 1.5 }),
   'burpee-sans-saut': () => ({ keys: chain(burpee('sans'), burpee('sans')), thumb: 1.5 }),
   'burpee-pompe': () => ({ keys: chain(burpee('pompe'), burpee('pompe')), thumb: 1.5 }),
   'mountain-climber': () => ({ keys: mountainClimber(), thumb: 2.3 }),
