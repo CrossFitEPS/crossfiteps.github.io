@@ -250,21 +250,24 @@ function brancherCompte(recharger) {
 const EX_NOMS = [...new Set(EXERCICES.map(e => e.nom))].sort((a, b) => a.localeCompare(b, 'fr'));
 
 // ---- champ « circuit » : lien vers un circuit de « Mon circuit » (exercices + format + temps + tours)
-const LIEN_CIRCUIT = /^#\/circuit\/[a-z0-9-]+(,[a-z0-9-]+)*\?f=[a-z0-9-]+(&[a-z]=\d{1,4})*$/;
+const LIEN_CIRCUIT = /^#\/circuit\/[a-z0-9-]+(,[a-z0-9-]+)*\?f=[a-z0-9-]+(&[a-z]=\d{1,4})*(&n=[0-9,]{0,200})?$/;
 const lienValide = v => typeof v === 'string' && LIEN_CIRCUIT.test(v);
 /** Circuit actuellement préparé sur cette tablette (minuteur « Mon circuit »), en lien ; null s'il est vide. */
 function circuitActuel() {
   try {
     const st = JSON.parse(localStorage.getItem('crossfiteps:circuit') || 'null');
     if (!st || !Array.isArray(st.ids) || !st.ids.length) return null;
-    const l = '#/circuit/' + st.ids.join(',') + `?f=${st.format}&e=${st.effort}&r=${st.recup}&t=${st.tours}&p=${st.entre}`;
+    const reps = Array.isArray(st.reps) ? st.reps : [];
+    const n = reps.some(Boolean) ? '&n=' + st.ids.map((_, i) => reps[i] || '').join(',') : '';
+    const l = '#/circuit/' + st.ids.join(',') + `?f=${st.format}&e=${st.effort}&r=${st.recup}&t=${st.tours}&p=${st.entre}` + n;
     return lienValide(l) ? l : null;
   } catch { return null; }
 }
 function resumeCircuit(l) {
   const ids = l.split('?')[0].replace('#/circuit/', '').split(',');
   const f = (l.match(/f=([a-z0-9-]+)/) || [])[1] || '';
-  const noms = ids.map(id => (EXERCICES.find(e => e.id === id) || {}).nom).filter(Boolean);
+  const n = ((l.match(/&n=([0-9,]*)/) || [])[1] || '').split(',');
+  const noms = ids.map((id, i) => { const e = EXERCICES.find(x => x.id === id); return e ? e.nom + (n[i] ? ` × ${n[i]}` : '') : null; }).filter(Boolean);
   return `${f.toUpperCase()} · ${noms.join(', ')}`;
 }
 function celluleCircuit(v, nomChamp, lecture) {

@@ -547,3 +547,14 @@ body.timer-on { overflow: hidden; }
 .cf-circ .chip { min-height: 44px; }
 .cf-circ-lien { color: #86efac; font-weight: 800; }
 .cf-table:has(.cf-circ) .cf-row { grid-template-columns: 110px minmax(0, 1.6fr) repeat(calc(var(--cols) - 1), minmax(0, 1fr)); }
+
+/* répétitions de chaque exercice du circuit (vide = au temps) */
+.seq-slot { position: relative; }
+.reps-box { grid-column: 1 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line2); }
+.reps-box span { font-size: 12px; font-weight: 800; color: var(--muted); margin-right: 4px; }
+.reps-box button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line2); background: var(--card); font-size: 22px; font-weight: 800; }
+.reps-box input { width: 84px; height: 44px; text-align: center; font: 800 18px var(--font); color: var(--text); background: var(--card); border: 1px solid var(--line2); border-radius: 10px; }
+.reps-box input::placeholder { font-size: 12px; font-weight: 600; color: var(--dim); }
+.reps-box input:focus { outline: 2px solid var(--fc); }
+.tm-reps { display: block; margin-top: 6px; font-size: clamp(18px, 3vh, 28px); font-weight: 800; color: var(--muted); }
+.tm-reps.on { color: var(--tc); font-size: clamp(26px, 4.6vh, 46px); }

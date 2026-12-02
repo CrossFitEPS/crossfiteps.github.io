@@ -221,7 +221,7 @@ function pageExercice(id) {
     addBtn.textContent = n ? '✓ Dans mon circuit (ajouter encore)' : '＋ Ajouter à mon circuit';
     addBtn.classList.toggle('on', !!n);
   };
-  addBtn.onclick = () => { const st = loadCirc(); st.ids.push(id); saveCirc(st); refresh(); };
+  addBtn.onclick = () => { const st = loadCirc(); st.ids.push(id); st.reps.push(null); saveCirc(st); refresh(); };
   refresh();
 }
 
@@ -306,14 +306,19 @@ function pageSecurite() {
 
 // ------------------------------------------------------------------ mon circuit (minuteur)
 const CIRC_KEY = 'crossfiteps:circuit';
-function defaultCirc() { const f = FORMATS[1]; return { ids: [], format: f.id, effort: f.effort, recup: f.recup, tours: f.tours, entre: 60 }; }
+function defaultCirc() { const f = FORMATS[1]; return { ids: [], reps: [], format: f.id, effort: f.effort, recup: f.recup, tours: f.tours, entre: 60 }; }
 function loadCirc() {
   let st = null;
   try { st = JSON.parse(localStorage.getItem(CIRC_KEY) || 'null'); } catch { st = null; }
   if (!st || !Array.isArray(st.ids)) st = defaultCirc();
-  st.ids = st.ids.filter(exById);
+  // répétitions demandées pour chaque exercice (null = au temps), toujours alignées sur st.ids
+  const reps = Array.isArray(st.reps) ? st.reps : [];
+  const garde = st.ids.map((id, i) => [id, repsOk(reps[i])]).filter(([id]) => exById(id));
+  st.ids = garde.map(x => x[0]); st.reps = garde.map(x => x[1]);
   return { ...defaultCirc(), ...st };
 }
+const repsOk = v => { const n = Math.round(Number(v)); return v !== null && v !== '' && v !== undefined && Number.isFinite(n) && n >= 1 ? Math.min(n, 999) : null; };
+const repsTxt = n => (n ? `× ${n} répétition${n > 1 ? 's' : ''}` : 'Au temps');
 function saveCirc(st) { try { localStorage.setItem(CIRC_KEY, JSON.stringify(st)); } catch { /* navigation privée */ } }
 const fmtT = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60); return m ? `${m} min${s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''}` : `${s} s`; };
 
@@ -321,16 +326,16 @@ const fmtT = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60)
 function buildSteps(st) {
   const f = FORMATS.find(x => x.id === st.format) || FORMATS[0];
   const ids = st.ids;
-  const steps = [{ kind: 'prep', dur: 10, ex: ids[0] }];
-  if (f.amrap) { steps.push({ kind: 'amrap', dur: st.effort, ex: ids[0] }); }
+  const steps = [{ kind: 'prep', dur: 10, ex: ids[0], n: 0 }];
+  if (f.amrap) { steps.push({ kind: 'amrap', dur: st.effort, ex: ids[0], n: 0 }); }
   else {
     for (let t = 1; t <= st.tours; t++) {
       ids.forEach((id, i) => {
-        steps.push({ kind: f.emom ? 'emom' : 'effort', dur: f.emom ? 60 : st.effort, ex: id, t, i });
+        steps.push({ kind: f.emom ? 'emom' : 'effort', dur: f.emom ? 60 : st.effort, ex: id, t, i, n: i });
         const last = i === ids.length - 1;
-        const nextId = last ? ids[0] : ids[i + 1];
-        if (last && t < st.tours && st.entre > 0) steps.push({ kind: 'repos', dur: st.entre, ex: nextId, t });
-        else if (!f.emom && st.recup > 0 && !(last && t === st.tours)) steps.push({ kind: 'recup', dur: st.recup, ex: nextId, t });
+        const nextI = last ? 0 : i + 1, nextId = ids[nextI];
+        if (last && t < st.tours && st.entre > 0) steps.push({ kind: 'repos', dur: st.entre, ex: nextId, t, n: nextI });
+        else if (!f.emom && st.recup > 0 && !(last && t === st.tours)) steps.push({ kind: 'recup', dur: st.recup, ex: nextId, t, n: nextI });
       });
     }
   }
@@ -340,13 +345,18 @@ function buildSteps(st) {
 
 /** Lien complet d'un circuit : exercices + format + temps + tours (le carnet le garde pour « Ouvrir mon circuit »). */
 export function lienCircuit(st) {
-  return '#/circuit/' + st.ids.join(',') + `?f=${st.format}&e=${st.effort}&r=${st.recup}&t=${st.tours}&p=${st.entre}`;
+  const n = (st.reps || []).some(Boolean) ? '&n=' + st.ids.map((_, i) => st.reps[i] || '').join(',') : '';
+  return '#/circuit/' + st.ids.join(',') + `?f=${st.format}&e=${st.effort}&r=${st.recup}&t=${st.tours}&p=${st.entre}` + n;
 }
 function pageCircuit(fromHash, query) {
   setAccent('#f59e0b');
   const st = loadCirc();
-  if (fromHash) { const ids = fromHash.split(',').map(decodeURIComponent).filter(exById); if (ids.length) st.ids = ids; }
   const q = new URLSearchParams(query || '');
+  if (fromHash) {
+    const n = (q.get('n') || '').split(',');
+    const garde = fromHash.split(',').map(decodeURIComponent).map((id, i) => [id, repsOk(n[i])]).filter(([id]) => exById(id));
+    if (garde.length) { st.ids = garde.map(x => x[0]); st.reps = garde.map(x => x[1]); }
+  }
   const applyFormat = id => { const f = FORMATS.find(x => x.id === id); if (!f) return; Object.assign(st, { format: f.id, effort: f.effort, recup: f.recup, tours: f.tours }); };
   if (q.get('f')) applyFormat(q.get('f'));
   // temps et tours précis (lien enregistré dans le carnet)
@@ -396,13 +406,25 @@ function pageCircuit(fromHash, query) {
           <button data-up="${i}" aria-label="Monter" ${i === 0 ? 'disabled' : ''}>▲</button>
           <button data-down="${i}" aria-label="Descendre" ${i === st.ids.length - 1 ? 'disabled' : ''}>▼</button>
           <button data-del="${i}" aria-label="Retirer">✕</button></span></div>
+        <div class="reps-box" title="Vide = au temps">
+          <span>Répétitions</span>
+          <button data-rm="${i}" aria-label="Une répétition de moins">−</button>
+          <input data-rep="${i}" type="number" inputmode="numeric" min="1" max="999" placeholder="au temps" value="${st.reps[i] || ''}" aria-label="Nombre de répétitions pour ${esc(e.nom)} (vide = au temps)">
+          <button data-rp="${i}" aria-label="Une répétition de plus">+</button>
+        </div>
       </li>`;
     }).join('') : '<li class="empty-circ muted">Aucun exercice pour l’instant. Touche « Ajouter des exercices », ou « Ajouter à mon circuit » sur la fiche d’un exercice.</li>';
     const fam = new Set(st.ids.map(id => exById(id).zone));
     $('#c-sum').innerHTML = `<b>${st.ids.length}</b> exercice${st.ids.length > 1 ? 's' : ''} · familles : ${ZONE_ORDER.map(z => `<span class="fam-dot ${fam.has(z) ? 'on' : ''}" style="--zc:${ZONES[z].couleur}" title="${esc(ZONES[z].nom)}">${esc(ZONES[z].nom)}</span>`).join(' ')}`;
-    list.querySelectorAll('[data-up]').forEach(b => (b.onclick = () => { const i = +b.dataset.up; [st.ids[i - 1], st.ids[i]] = [st.ids[i], st.ids[i - 1]]; changed(); }));
-    list.querySelectorAll('[data-down]').forEach(b => (b.onclick = () => { const i = +b.dataset.down; [st.ids[i + 1], st.ids[i]] = [st.ids[i], st.ids[i + 1]]; changed(); }));
-    list.querySelectorAll('[data-del]').forEach(b => (b.onclick = () => { st.ids.splice(+b.dataset.del, 1); changed(); }));
+    const echange = (i, j) => { [st.ids[i], st.ids[j]] = [st.ids[j], st.ids[i]]; [st.reps[i], st.reps[j]] = [st.reps[j], st.reps[i]]; changed(); };
+    list.querySelectorAll('[data-up]').forEach(b => (b.onclick = () => { const i = +b.dataset.up; echange(i - 1, i); }));
+    list.querySelectorAll('[data-down]').forEach(b => (b.onclick = () => { const i = +b.dataset.down; echange(i, i + 1); }));
+    list.querySelectorAll('[data-del]').forEach(b => (b.onclick = () => { const i = +b.dataset.del; st.ids.splice(i, 1); st.reps.splice(i, 1); changed(); }));
+    // répétitions : on enregistre sans redessiner la liste (le clavier de la tablette reste ouvert)
+    const majReps = (i, v) => { st.reps[i] = repsOk(v); saveCirc(st); history.replaceState(null, '', lienCircuit(st)); const inp = list.querySelector(`[data-rep="${i}"]`); if (inp && document.activeElement !== inp) inp.value = st.reps[i] || ''; };
+    list.querySelectorAll('[data-rep]').forEach(inp => { inp.oninput = () => majReps(+inp.dataset.rep, inp.value); inp.onblur = () => { inp.value = st.reps[+inp.dataset.rep] || ''; }; });
+    list.querySelectorAll('[data-rp]').forEach(b => (b.onclick = () => { const i = +b.dataset.rp; majReps(i, (st.reps[i] || 0) + 1); }));
+    list.querySelectorAll('[data-rm]').forEach(b => (b.onclick = () => { const i = +b.dataset.rm; majReps(i, (st.reps[i] || 0) - 1); }));
     // format
     const f = fmt();
     $('#c-fmts').querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === f.id));
@@ -438,7 +460,7 @@ function pageCircuit(fromHash, query) {
           <span class="pick-n" data-n="${e.id}"></span>
           <div class="el-body"><h3>${esc(e.nom)}</h3>${zoneTag(e.zone)}</div></button>`).join('')}</div>`).join('');
     const counts = () => sheet.querySelectorAll('[data-n]').forEach(s => { const n = st.ids.filter(x => x === s.dataset.n).length; s.textContent = n ? '✓ ' + n : ''; s.closest('.pick-card').classList.toggle('on', !!n); });
-    sheet.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { st.ids.push(b.dataset.add); saveCirc(st); counts(); }));
+    sheet.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { st.ids.push(b.dataset.add); st.reps.push(null); saveCirc(st); counts(); }));
     counts();
     sheet.hidden = false;
     sheet.querySelector('.sheet-box').scrollTop = 0;
@@ -447,9 +469,10 @@ function pageCircuit(fromHash, query) {
   $('#c-rand').onclick = () => {
     const pick = arr => arr[Math.floor(Math.random() * arr.length)];
     st.ids = ZONE_ORDER.map(z => pick(EXERCICES.filter(e => e.zone === z)).id);
+    st.reps = st.ids.map(() => null);
     changed();
   };
-  $('#c-clear').onclick = () => { st.ids = []; changed(); };
+  $('#c-clear').onclick = () => { st.ids = []; st.reps = []; changed(); };
   $('#c-link').onclick = async () => {
     const url = location.href.split('#')[0] + lienCircuit(st);
     try { await navigator.clipboard.writeText(url); $('#c-link').textContent = '✓ Lien copié'; } catch { prompt('Copie ce lien :', url); }
@@ -500,7 +523,7 @@ function runTimer(st) {
         <div class="tm-phase" id="tm-phase"></div>
         <div class="tm-time" id="tm-time">0</div>
         <div class="tm-bar"><i id="tm-bar"></i></div>
-        <div class="tm-ex"><small id="tm-sub"></small><b id="tm-name"></b></div>
+        <div class="tm-ex"><small id="tm-sub"></small><b id="tm-name"></b><span class="tm-reps" id="tm-reps"></span></div>
         <div class="tm-extra" id="tm-extra"></div>
       </div>
       <div class="tm-anim" id="tm-anim"></div>
@@ -542,9 +565,12 @@ function runTimer(st) {
     const e = s.ex && exById(s.ex);
     $('#tm-sub', ov).textContent = s.kind === 'recup' || s.kind === 'repos' || s.kind === 'prep' ? 'Ensuite' : '';
     $('#tm-name', ov).textContent = s.kind === 'fin' ? 'Bravo !' : e ? e.nom : '';
+    const nR = s.kind === 'fin' || s.kind === 'amrap' ? null : (st.reps || [])[s.n];
+    $('#tm-reps', ov).textContent = s.kind === 'fin' || s.kind === 'amrap' ? '' : repsTxt(nR);
+    $('#tm-reps', ov).classList.toggle('on', !!nR);
     const extra = $('#tm-extra', ov);
     if (s.kind === 'amrap') {
-      extra.innerHTML = `<ol class="tm-list">${st.ids.map((id, j) => `<li><button data-show="${id}" class="${j === 0 ? 'on' : ''}">${esc(exById(id).nom)}</button></li>`).join('')}</ol>
+      extra.innerHTML = `<ol class="tm-list">${st.ids.map((id, j) => `<li><button data-show="${id}" class="${j === 0 ? 'on' : ''}">${esc(exById(id).nom)}${st.reps[j] ? ` <b>× ${st.reps[j]}</b>` : ''}</button></li>`).join('')}</ol>
         <button class="tm-tour" id="tm-tour">＋1 tour <b>${amrapTours}</b></button>`;
       extra.querySelectorAll('[data-show]').forEach(b => (b.onclick = () => { extra.querySelectorAll('[data-show]').forEach(x => x.classList.toggle('on', x === b)); showAnim(b.dataset.show); $('#tm-name', ov).textContent = exById(b.dataset.show).nom; }));
       $('#tm-tour', ov).onclick = () => { amrapTours++; $('#tm-tour', ov).querySelector('b').textContent = amrapTours; };
