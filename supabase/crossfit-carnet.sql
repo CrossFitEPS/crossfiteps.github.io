@@ -77,7 +77,7 @@ begin
     select jeton from public.crossfit_sessions where compte = p_compte order by expire desc offset 9);
   insert into public.crossfit_sessions (jeton, compte, expire)
   values (encode(extensions.digest(v_jeton, 'sha256'), 'hex'), p_compte,
-          now() + case when p_longue then interval '30 days' else interval '12 hours' end);
+          now() + case when (select admin from public.crossfit_comptes where id = p_compte) then interval '30 days' else interval '5 hours' end);  -- élève 5 h, professeur 1 mois (03/12/2026) ; p_longue ignoré
   update public.crossfit_comptes set derniere_connexion = now(), echecs = 0, bloque_jusqua = null where id = p_compte;
   return v_jeton;
 end;

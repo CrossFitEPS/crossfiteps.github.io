@@ -7,31 +7,36 @@ import { EXERCICES } from './data/exercices.js';
 const SUPA = { url: 'https://vvsmienmspftdzqykhnt.supabase.co', key: 'sb_publishable_D0cEBEyEtCTA6Ys1xsQKoA_-uN-BEEN' };
 // Plusieurs élèves connectés sur la même tablette (demande de Gabin 02/12/2026 : 10 tablettes sur un partage de
 // connexion, 5 élèves par tablette). Chaque élève garde SA session ; la tablette en retient la liste (sessionStorage :
-// tout s'efface en fermant l'onglet) et un « élève actif ». Un seul compte « rester connecté » sur un appareil perso.
-const KEY = 'crossfiteps:groupe';          // sessionStorage : { comptes: [{ jeton, prenom, nom, admin }], actif }
-const KEY_PERSO = 'crossfiteps:session';   // localStorage : un seul compte, « rester connecté »
+// tout s'efface en fermant l'onglet) et un « élève actif ». Durées (demande de Gabin 03/12/2026) : élève déconnecté
+// automatiquement au bout de 5 h (un camarade ne peut plus ouvrir son compte après le cours), professeur au bout d'un
+// mois (gardé sur l'appareil, localStorage). Le serveur applique les mêmes durées (crossfit_ouvrir).
+const KEY = 'crossfiteps:groupe';          // sessionStorage : { comptes: [{ jeton, prenom, nom, admin, fin }], actif }
+const KEY_PERSO = 'crossfiteps:session';   // localStorage : le compte professeur seulement
 const MAX_GROUPE = 6;
+const DUREE_ELEVE = 5 * 3600e3, DUREE_PROF = 30 * 24 * 3600e3;
+const valide = c => c && c.jeton && !(c.fin && c.fin < Date.now());
 let ctx = null;          // { app, $, esc, setAccent }
 let groupe = [];         // comptes connectés sur cette tablette
 let moi = null;          // compte actif (celui dont on montre le carnet)
 
 const memeEleve = (a, b) => a.prenom.toLowerCase() === b.prenom.toLowerCase() && a.nom.toLowerCase() === b.nom.toLowerCase();
 function sauverGroupe() {
-  try { sessionStorage.setItem(KEY, JSON.stringify({ comptes: groupe.map(({ jeton, prenom, nom, admin }) => ({ jeton, prenom, nom, admin })), actif: groupe.indexOf(moi) })); } catch { /* navigation privée : en mémoire seulement */ }
+  try { sessionStorage.setItem(KEY, JSON.stringify({ comptes: groupe.map(({ jeton, prenom, nom, admin, fin }) => ({ jeton, prenom, nom, admin, fin })), actif: groupe.indexOf(moi) })); } catch { /* navigation privée : en mémoire seulement */ }
 }
 function lireGroupe() {
   try {
     const g = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-    if (g && Array.isArray(g.comptes) && g.comptes.length) { groupe = g.comptes.filter(c => c && c.jeton); moi = groupe[g.actif] || groupe[0] || null; return; }
+    if (g && Array.isArray(g.comptes) && g.comptes.filter(valide).length) { groupe = g.comptes.filter(valide); moi = groupe[g.actif] || groupe[0] || null; return; }
   } catch { /* */ }
-  try { const s = JSON.parse(localStorage.getItem(KEY_PERSO) || 'null'); if (s && s.jeton) { groupe = [{ ...s, perso: true }]; moi = groupe[0]; } } catch { /* */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY_PERSO) || 'null'); if (valide(s) && s.admin) { groupe = [{ ...s, perso: true }]; moi = groupe[0]; } else if (s) localStorage.removeItem(KEY_PERSO); } catch { /* */ }
 }
-function ajouterCompte(r, longue) {
+function ajouterCompte(r) {
   const i = groupe.findIndex(c => memeEleve(c, r));
-  const c = { jeton: r.jeton, prenom: r.prenom, nom: r.nom, admin: !!r.admin, perso: !!longue };
+  const admin = !!r.admin;
+  const c = { jeton: r.jeton, prenom: r.prenom, nom: r.nom, admin, perso: admin, fin: Date.now() + (admin ? DUREE_PROF : DUREE_ELEVE) };
   if (i >= 0) groupe[i] = c; else groupe.push(c);
   moi = c;
-  if (longue) { try { localStorage.setItem(KEY_PERSO, JSON.stringify({ jeton: c.jeton, prenom: c.prenom, nom: c.nom, admin: c.admin })); } catch { /* */ } }
+  if (admin) { try { localStorage.setItem(KEY_PERSO, JSON.stringify({ jeton: c.jeton, prenom: c.prenom, nom: c.nom, admin: true, fin: c.fin })); } catch { /* */ } }
   sauverGroupe(); majMenu();
 }
 function retirerCompte(c) {
@@ -124,6 +129,16 @@ export async function initCarnet(c) {
   }));
   sauverGroupe();
   majMenu();
+  setInterval(purger, 60e3);
+}
+/** Toutes les minutes : les comptes dont le temps est écoulé (5 h élève, 1 mois professeur) quittent la tablette. */
+function purger() {
+  const fini = groupe.filter(c => !valide(c));
+  if (!fini.length) return;
+  for (const c of fini) { caches.delete(c.jeton); retirerCompte(c); }
+  if (/^#\/(carnet|admin)/.test(location.hash)) {
+    if (!moi) location.hash = '#/connexion'; else window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
 }
 
 /** Bandeau « sur cette tablette » : un bouton par élève connecté. */
@@ -179,7 +194,7 @@ export function pageConnexion() {
           <button type="button" data-ferme aria-label="Fermer le pavé">✓</button>
         </div>
         <button type="button" class="linkish auth-ancien" id="auth-ancien">J’ai encore un ancien mot de passe</button>
-        ${groupe.length ? '' : '<label class="auth-check"><input type="checkbox" name="longue"><span>Rester connecté sur cet appareil <small class="muted">(seulement sur ta tablette ou ton téléphone personnel, jamais sur une tablette du lycée)</small></span></label>'}
+        <p class="muted auth-duree">Déconnexion automatique au bout de 5 heures.</p>
         <button type="submit" class="seq-go auth-go">Se connecter</button>
         <p class="auth-msg" id="auth-msg" role="status"></p>
       </form>`}
@@ -259,7 +274,6 @@ export function pageConnexion() {
     ev.preventDefault();
     const fd = new FormData(form);
     const prenom = (fd.get('prenom') || '').trim(), nom = (fd.get('nom') || '').trim(), mdp = fd.get('mdp') || '';
-    const longue = !!fd.get('longue');
     const msg = $('#auth-msg');
     if (!prenom || !nom) { msg.textContent = 'Écris ton prénom et ton nom.'; return; }
     if (!ancien && !/^\d{4}$/.test(mdp)) { msg.textContent = 'Le code PIN, c’est 4 chiffres.'; return; }
@@ -267,8 +281,8 @@ export function pageConnexion() {
     const btn = form.querySelector('.auth-go');
     btn.disabled = true; msg.textContent = '…';
     try {
-      const r = await rpc(mode === 'inscription' ? 'crossfit_inscription' : 'crossfit_connexion', { p_prenom: prenom, p_nom: nom, p_mdp: mdp, p_longue: longue });
-      ajouterCompte(r, longue);
+      const r = await rpc(mode === 'inscription' ? 'crossfit_inscription' : 'crossfit_connexion', { p_prenom: prenom, p_nom: nom, p_mdp: mdp });
+      ajouterCompte(r);
       if (r.admin) { location.hash = '#/admin'; return; }
       // on reste ici pour l'élève suivant (le bouton « Ouvrir les carnets » est en haut)
       pageConnexion();
