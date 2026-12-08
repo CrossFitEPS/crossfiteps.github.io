@@ -299,6 +299,8 @@ export function bake(anim, fps = 60) {
   let flight = null;
   const mem = {}; // directions des mains / pieds à l'image précédente
   const fall = { vy: 0 }; // vitesse verticale (chute libre quand l'appui disparaît)
+  // lift: [[t, y], …] = hauteur voulue du bassin (corde, suspension) : le corps monte au-dessus du sol au lieu d'y être posé
+  const liftAt = anim.lift ? monotone(anim.lift.map(a => a[0]), anim.lift.map(a => a[1])) : null;
   let touched = null; // vol déjà terminé par un contact anticipé
   const locks = {}; // appuis verrouillés automatiquement
   const lastAnc = {};
@@ -348,7 +350,9 @@ export function bake(anim, fps = 60) {
       const lo = lowest(P, props);
       // posé sur le plus bas… mais si l'appui disparaît (bord d'un bloc), le corps TOMBE avec la gravité au lieu de descendre d'un coup
       let dy = -lo.cl;
-      const supported = Object.keys(pins).length > 0 || Object.values(locks).some(l => l.on);
+      let lifted = false;
+      if (liftAt) { const want = liftAt(t) - P.root[1]; if (want > dy + 0.001) { dy = want; lifted = true; } }
+      const supported = lifted || Object.keys(pins).length > 0 || Object.values(locks).some(l => l.on);
       if (supported && frames.length) {
         // soutenu par les mains / les pieds : on descend vite mais sans chute libre ni saut
         const yPrev = frames[frames.length - 1].P.root[1];
@@ -364,7 +368,7 @@ export function bake(anim, fps = 60) {
         else fall.vy = Math.max(-3, Math.min(3, (yTarget - yPrev) / dt));
       }
       shiftAll(P, [0, dy, 0]);
-      if (contact && !S.drive) { // drive : déplacement piloté (course d'élan), pas de point d'appui fixe
+      if (contact && !S.drive && !lifted) { // drive : déplacement piloté (course d'élan), pas de point d'appui fixe
         const now = add(P[contact.e.o], mv(F[contact.e.f], contact.local));
         const d = sub(contact.world, now);
         shiftAll(P, [d[0], 0, d[2]]);
@@ -373,7 +377,7 @@ export function bake(anim, fps = 60) {
       const lo3 = lowest(P, props);
       const q = P[lo3.e.p];
       const world = [q[0], q[1] - lo3.e.r, q[2]];
-      contact = { e: lo3.e, world, local: mtv(F[lo3.e.f], sub(world, P[lo3.e.o])) };
+      contact = lifted ? null : { e: lo3.e, world, local: mtv(F[lo3.e.f], sub(world, P[lo3.e.o])) };
     }
     // --- appuis fixés (mains / pieds) : ils s'accrochent et se lâchent en douceur (fondu de 0,15 s), jamais de téléportation
     const wanted = flight ? [] : (S.plant || []);
@@ -445,6 +449,12 @@ export function bake(anim, fps = 60) {
   // phases (étiquettes)
   const phases = [];
   keys.forEach(k => { if (k.label) phases.push({ t: k.t, label: k.label }); });
+  // retour: 'texte' = on rejoue le mouvement à l'envers (redescendre d'une corde comme on est monté)
+  if (anim.retour) {
+    for (let i = frames.length - 2; i >= 0; i--) frames.push({ ...frames[i], t: 2 * T - frames[i].t });
+    phases.push({ t: T, label: anim.retour });
+    return { frames, fps, T: 2 * T, props, phases, thumb: anim.thumb, rope: anim.rope };
+  }
   return { frames, fps, T, props, phases, thumb: anim.thumb, rope: anim.rope };
 }
 

@@ -167,26 +167,34 @@ function dips({ fx = 0, fy = 0.08, hx0 = -0.72, hy0 = 0.44, hx1 = -0.77, hy1 = 0
 }
 
 // ---------------------------------------------------------------- pike push-up (corps en V à l'envers)
-/** Hanche (point le plus haut) à 0,42 m de l'épaule et 0,81 m de la cheville (jambes tendues) : intersection de deux cercles. */
-function hanche(S, A) {
-  const r1 = 0.42, r2 = 0.81, dx = A[0] - S[0], dy = A[1] - S[1], d = Math.hypot(dx, dy);
-  const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, r1 * r1 - a * a));
-  const m = [S[0] + dx * a / d, S[1] + dy * a / d];
-  const c1 = [m[0] - dy * h / d, m[1] + dx * h / d], c2 = [m[0] + dy * h / d, m[1] - dx * h / d];
-  return c1[1] > c2[1] ? c1 : c2;
-}
-/** Pose de pike : épaule S, cheville A, poignets en (0, 0,03), coordonnées en m dans le plan (x vers l'avant). */
+/**
+ * Pose de pike : épaule en S, pointe des pieds en A (m, dans le plan, x vers l'avant), poignets en (0, 0,03).
+ * Buste et jambes droits ; l'angle du buste T et celui des jambes th sont CALCULÉS sur le vrai squelette (mesure)
+ * pour que l'épaule et la cheville tombent exactement là où on les veut (sinon le corps se pose de travers et glisse).
+ */
 function pikePose(S, A, o = {}) {
-  const H = hanche(S, A);
-  const T = Math.atan2(S[0] - H[0], S[1] - H[1]) * D;
-  return { lean: T, T, ...jambes(H[0], H[1], A[0], A[1]), ...bras(0 - S[0], 0.03 - S[1]), sha: 0, hf: 1, wr: 80, ff: 0, an: 45, nk: -10, ...o };
+  const base = (T, th) => ({ lean: T, T, th, sn: th, ar: 0, fa: 0, sha: 0, hf: 1, wr: 80, ff: 0, an: 45, nk: -10, ...o });
+  const ecart = (T, th) => { const P = mesure(base(T, th)); return [P.shR[0] - P.toR[0] - (S[0] - A[0]), P.shR[1] - P.toR[1] - (S[1] - A[1])]; };
+  let T = 130, th = -40;
+  for (let i = 0; i < 30; i++) {
+    const e = ecart(T, th), h = 0.01;
+    const eT = ecart(T + h, th), eh = ecart(T, th + h);
+    const j = [[(eT[0] - e[0]) / h, (eh[0] - e[0]) / h], [(eT[1] - e[1]) / h, (eh[1] - e[1]) / h]];
+    const det = j[0][0] * j[1][1] - j[0][1] * j[1][0];
+    if (Math.abs(det) < 1e-9) break;
+    T -= (j[1][1] * e[0] - j[0][1] * e[1]) / det;
+    th -= (-j[1][0] * e[0] + j[0][0] * e[1]) / det;
+  }
+  const P = mesure(base(T, th));
+  const sh = [P.shR[0] - P.toR[0] + A[0], P.shR[1] - P.toR[1] + A[1]];
+  return { ...base(T, th), ...bras(0 - sh[0], 0.042 - sh[1]) };
 }
-function pike({ ay = 0.1, props, texte }) {
+function pike({ ay = 0.016, props, texte }) {
   const A = [-0.8, ay];
-  const keys = deuxFois(u => pikePose([0.07 * u, 0.53 - 0.25 * u], A, { nk: -10 + 25 * u }), {
-    depart: texte, descente: 'Plier les bras : la tête frôle le sol devant les mains', montee: 'Repousser jusqu’à avoir les bras tendus', arrivee: 'On finit bras tendus', d: 0.9,
+  const keys = deuxFois(u => pikePose([0.08 * u, 0.53 - 0.23 * u], A, { nk: -10 + 25 * u }), {
+    depart: texte, descente: 'Plier les bras : la tête frôle le sol devant les mains', montee: 'Repousser jusqu’à avoir les bras tendus', arrivee: 'On finit bras tendus', d: 0.9, plant: ALL4,
   });
-  return { keys, props, thumb: 1.3 };
+  return { keys, props, pinAir: FEET, thumb: 1.3 }; // pieds sur la pointe : la cheville garde sa hauteur
 }
 
 // ---------------------------------------------------------------- gainage : planche latérale, hollow body
@@ -198,7 +206,68 @@ const lateralePose = (a, o = {}) => ({
 /** Hollow body : sur le dos, lombaires collées au sol ; sp = épaules décollées (°), jambes levées de lj degrés. */
 const hollowPose = (o = {}) => ({ lean: -90, yaw: 0, ...o });
 
+// ---------------------------------------------------------------- grimper à la corde
+// La corde est une boîte fine « souple » (deco, elle passe entre les jambes). lift = hauteur du bassin (le corps quitte le sol),
+// retour = la descente rejoue la montée à l'envers (on redescend comme on est monté, sans glisser).
+const Y0 = 0.94; // bassin debout
+const corde = () => ({ k: 'box', at: 0, ref: 'root', dx: 0.12, x0: -0.016, x1: 0.016, z0: -0.016, z1: 0.016, h: 3.7, color: '#c8a165', solid: false, deco: true, souple: true });
+const BRAS_HAUT = { ar: 160, fa: 160, sha: -12, wr: 0, hf: 0 };
+const BRAS_PLIES = { ar: 150, fa: 175, sha: 35 };
+const PEND = { lean: 0, T: -8, th: -4, sn: -4, an: 40, ff: 0, nk: -6 };
+const PINCE = { lean: 0, T: -12, th: 55, sn: -22, an: 15, ff: 0, nk: -6 };
+
+function cordePieds() {
+  const keys = [KW(0, { ...ST, T: -8, ...BRAS_HAUT, nk: -6 }, { label: 'Debout sous la corde, mains en haut, l’une au-dessus de l’autre', plant: HANDS }), KW(0.4, { ...ST, T: -8, ...BRAS_HAUT, nk: -6 })];
+  const lift = [[0, 0], [0.4, Y0], [0.75, Y0 + 0.1]]; // les pieds quittent le sol avant d'avancer (pas de glissement)
+  let t = 0.4, y = Y0 + 0.1;
+  for (let i = 0; i < 2; i++) {
+    const first = i === 0;
+    keys.push(KW(t + 0.6, { ...PINCE, ...BRAS_HAUT }, first ? { label: 'Se suspendre, monter les genoux' } : {}));
+    keys.push(KW(t + 0.75, { ...PINCE, ...BRAS_HAUT }, { plant: [...HANDS, ...FEET], ...(first ? { label: 'Pincer la corde entre les pieds (un pied sur l’autre)' } : {}) }));
+    lift.push([t + 0.75, y]);
+    y += 0.36;
+    keys.push(KW(t + 1.55, { ...PEND, ...BRAS_PLIES }, first ? { label: 'Pousser sur les jambes et tirer avec les bras' } : {}));
+    lift.push([t + 1.55, y]);
+    keys.push(KW(t + 1.65, { ...PEND, ...BRAS_PLIES }, { plant: ['handL', ...FEET], ...(first ? { label: 'Monter une main, puis l’autre' } : {}) }));
+    keys.push(KW(t + 2.0, { ...PEND, ...BRAS_PLIES, arR: 160, faR: 160, shaR: -12 }, { plant: [...HANDS, ...FEET] }));
+    keys.push(KW(t + 2.1, { ...PEND, ...BRAS_PLIES, arR: 160, faR: 160, shaR: -12 }, { plant: ['handR', ...FEET] }));
+    keys.push(KW(t + 2.45, { ...PEND, ...BRAS_HAUT }, { plant: [...HANDS, ...FEET] }));
+    keys.push(KW(t + 2.55, { ...PEND, ...BRAS_HAUT }, { plant: HANDS }));
+    lift.push([t + 2.55, y]);
+    t += 2.55;
+  }
+  keys.push(KW(t + 0.5, { ...PEND, ...BRAS_HAUT }, { label: 'En haut : regarder la corde, rester gainé' }));
+  lift.push([t + 0.5, y]);
+  return { keys, lift, props: [corde()], pinAir: [...HANDS, ...FEET], retour: 'Redescendre de la même façon, main sous main, sans glisser', thumb: 3.2 };
+}
+
+function cordeBras() {
+  const L = { ...PEND, th: 70, sn: 70, an: 30 }; // jambes tendues devant (équerre)
+  const keys = [KW(0, { ...ST, T: -8, ...BRAS_HAUT, nk: -6 }, { label: 'Debout sous la corde, mains en haut', plant: HANDS }), KW(0.4, { ...ST, T: -8, ...BRAS_HAUT, nk: -6 })];
+  const lift = [[0, 0], [0.4, Y0 + 0.05]];
+  keys.push(KW(1.0, { ...L, ...BRAS_HAUT }, { label: 'Se suspendre, jambes devant (ou pendantes)' }));
+  let t = 1.0, y = Y0 + 0.05;
+  lift.push([t, y]);
+  for (let i = 0; i < 3; i++) {
+    const first = i === 0;
+    y += 0.25;
+    keys.push(KW(t + 0.6, { ...L, ...BRAS_PLIES, ar: 160, fa: 170, sha: 30 }, first ? { label: 'Tirer fort avec les bras' } : {}));
+    lift.push([t + 0.6, y]);
+    keys.push(KW(t + 0.7, { ...L, ...BRAS_PLIES, ar: 160, fa: 170, sha: 30 }, { plant: ['handL'], ...(first ? { label: 'Monter une main, puis l’autre' } : {}) }));
+    keys.push(KW(t + 1.0, { ...L, ar: 160, fa: 170, sha: 30, arR: 160, faR: 160, shaR: -12 }, { plant: HANDS }));
+    keys.push(KW(t + 1.1, { ...L, ar: 160, fa: 170, sha: 30, arR: 160, faR: 160, shaR: -12 }, { plant: ['handR'] }));
+    keys.push(KW(t + 1.4, { ...L, ...BRAS_HAUT }, { plant: HANDS }));
+    lift.push([t + 1.4, y]);
+    t += 1.4;
+  }
+  keys.push(KW(t + 0.4, { ...L, ...BRAS_HAUT }));
+  lift.push([t + 0.4, y]);
+  return { keys, lift, props: [corde()], pinAir: HANDS, retour: 'Redescendre main sous main, sans glisser', thumb: 3 };
+}
+
 export const DEFS = {
+  'corde-pieds': cordePieds,
+  'corde-bras': cordeBras,
   pompe: () => pompe({ textes: TX }),
 
   'pompe-mains-banc': () => pompe({
@@ -281,7 +350,7 @@ export const DEFS = {
   pike: () => pike({ texte: 'Corps en V à l’envers : fesses vers le plafond, bras tendus' }),
 
   // Pieds sur un banc bas derrière : les hanches sont plus hautes, plus de poids sur les épaules.
-  'pike-pieds-banc': () => pike({ ay: 0.4, props: [banc(-1.0, -0.45, 0.3, true)], texte: 'Corps en V à l’envers, pieds sur un banc bas, bras tendus' }),
+  'pike-pieds-banc': () => pike({ ay: 0.316, props: [banc(-1.0, -0.45, 0.3, true)], texte: 'Corps en V à l’envers, pieds sur un banc bas, bras tendus' }),
 
   // Planche latérale : on part sur les genoux (tibias au sol), on tend les jambes et on décolle le bassin.
   // L'angle du corps est calculé à chaque instant pour que l'avant-bras et les genoux / pieds restent au sol (pose rigide, pas de glissement).

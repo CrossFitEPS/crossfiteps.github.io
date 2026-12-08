@@ -633,7 +633,26 @@ export const EXERCICES = [
     ],
   },
   {
-    id: 'planche-laterale', nom: 'Planche latérale', axe: 'street', zone: 'tronc', contraction: 'isometrique',
+    id: 'grimper-corde', nom: 'Grimper à la corde', axe: 'street', zone: 'haut', contraction: 'dynamique',
+    muscles: ['Dorsaux', 'Biceps', 'Avant-bras (prise)', 'Gainage'],
+    standards: { depart: 'Debout sous la corde, les deux mains en haut, l’une au-dessus de l’autre.', atteindre: 'Toucher le repère en haut (ou la hauteur fixée).', arrivee: 'Redescendre main sous main jusqu’au sol, sans glisser.' },
+    consignes: ['Monter les genoux, puis pincer la corde entre les pieds (un pied sur l’autre).', 'Pousser sur les jambes ET tirer avec les bras pour monter.', 'Monter une main, puis l’autre, au-dessus de la tête.', 'Pour descendre : les pieds pincent la corde, les mains descendent l’une sous l’autre.'],
+    securite: ['Tapis épais sous la corde, personne en dessous.', 'Ne JAMAIS se laisser glisser : brûlures aux mains et aux jambes.', 'Fixer une hauteur à ne pas dépasser (repère sur la corde) et redescendre avant d’être épuisé.'],
+    erreur: 'Monter seulement avec les bras (on s’épuise vite) ou se laisser glisser pour descendre.',
+    parametres: [
+      { p: 'Hauteur à atteindre', moins: '1 ou 2 « pas » de pince, puis redescendre', plus: 'Jusqu’au repère en haut' },
+      { p: 'Aide des jambes', moins: 'Pince des pieds à chaque fois', plus: 'Sans les pieds (bras seuls), jambes en équerre' },
+      { p: 'Nombre de montées', moins: '1 montée, longue récupération', plus: '2 ou 3 montées' }, RECUP,
+      { p: 'Préparation', moins: 'Body rows, se suspendre au sol (assis → debout en tirant sur la corde)', plus: 'Montée chronométrée' },
+    ],
+    anim: 'corde-pieds',
+    variantes: [
+      { niv: '1', nom: 'Avec la pince des pieds', anim: 'corde-pieds', consigne: 'Genoux en haut, pieds qui pincent la corde, on se grandit sur les jambes.' },
+      { niv: '2', nom: 'Bras seuls', anim: 'corde-bras', consigne: 'Sans les pieds : tirer, monter une main puis l’autre. Jambes tendues devant (ou pendantes).' },
+    ],
+  },
+  {
+    id: 'planche-laterale', nom: 'Planche latérale', axe: 'renfo', zone: 'tronc', contraction: 'isometrique',
     muscles: ['Obliques', 'Transverse'],
     standards: { depart: 'Sur le côté, en appui sur un avant-bras.', atteindre: 'Bassin décollé, corps aligné.', arrivee: 'Tenir, puis changer de côté.' },
     consignes: ['Coude sous l’épaule.', 'Pieds l’un sur l’autre (ou l’un devant l’autre).', 'Pousser le bassin vers le haut.'],
@@ -647,7 +666,7 @@ export const EXERCICES = [
     anim: 'planche-laterale',
   },
   {
-    id: 'hollow-body', nom: 'Hollow body', axe: 'street', zone: 'tronc', contraction: 'isometrique',
+    id: 'hollow-body', nom: 'Hollow body', axe: 'renfo', zone: 'tronc', contraction: 'isometrique',
     muscles: ['Abdominaux', 'Transverse'],
     standards: { depart: 'Allongé sur le dos, bras au-dessus de la tête.', atteindre: 'Épaules et jambes décollées, bas du dos collé au sol.', arrivee: 'Tenir le temps demandé.' },
     consignes: ['Plaquer le bas du dos au sol.', 'Décoller les épaules et les jambes tendues.', 'Le corps forme une banane.'],

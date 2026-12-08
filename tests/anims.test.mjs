@@ -50,7 +50,7 @@ for (const id of ONLY.length ? ONLY : [...ANIM_IDS, ...KIT_IDS]) {
   }
   // matériel décoratif (table, banc « deco », barre, plots) : les mains peuvent le saisir, mais la tête, le buste, le bassin et les jambes ne le traversent pas
   let deco = 0, decoAt = '';
-  const decoProps = (b.props || []).filter(p => p.deco && p.x0 !== undefined);
+  const decoProps = (b.props || []).filter(p => p.deco && !p.souple && p.x0 !== undefined); // souple : corde qui passe entre les jambes
   if (decoProps.length) for (const f of b.frames) for (const k of ['head', 'hj', 'nb', 'shR', 'shL', 'l2', 'l1', 'root', 'bt', 'hpR', 'hpL', 'knR', 'knL', 'anR', 'anL']) {
     const r = RAD[k] ?? 0.05;
     for (const pr of decoProps) { const v = intoProp(f.P[k], r, { ...pr, deco: false }); if (v > deco) { deco = v; decoAt = `${k} à ${f.t.toFixed(2)} s`; } }
