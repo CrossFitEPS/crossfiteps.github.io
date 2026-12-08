@@ -232,6 +232,25 @@ function propMesh(p, transparent) {
   return grp;
 }
 
+// ---------------------------------------------------------------- charges tenues
+function chargeMesh(o) {
+  const g = new THREE.Group();
+  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.25 });
+  const add = (geo, c, f) => { const m = new THREE.Mesh(geo, mat(c)); m.castShadow = true; f && f(m); g.add(m); return m; };
+  if (o.k === 'haltere') {
+    // axe local x : poignée au milieu, deux têtes hexagonales
+    add(new THREE.CylinderGeometry(0.014, 0.014, 0.14, 10), '#a3a3a3', m => { m.rotation.z = Math.PI / 2; });
+    for (const s of [-1, 1]) add(new THREE.CylinderGeometry(o.r, o.r, 0.055, 6), '#334155', m => { m.rotation.z = Math.PI / 2; m.position.x = s * 0.095; });
+  } else if (o.k === 'kettlebell') {
+    // boule centrée, poignée au-dessus (axe local y)
+    add(new THREE.SphereGeometry(o.r, 20, 14), '#1f2937');
+    add(new THREE.TorusGeometry(0.05, 0.012, 8, 20, Math.PI), '#1f2937', m => { m.position.y = o.r + 0.005; });
+  } else {
+    add(new THREE.SphereGeometry(o.r, 22, 16), '#b91c1c');
+  }
+  return g;
+}
+
 // ---------------------------------------------------------------- sol
 let floorTex = null;
 function floorTexture() {
@@ -325,6 +344,7 @@ export class Stage3D {
     if (sh.w < W || sh.h < H) { sh.w = Math.max(sh.w, W); sh.h = Math.max(sh.h, H); sh.renderer.setSize(sh.w, sh.h, false); }
     this.fig.update(fr);
     this.updateRope(fr);
+    this.updateCharges(fr);
     // caméra : même cadrage que le moteur 2D (perspective douce, tout le mouvement dans l'image)
     let m;
     if (view.fitB) {
@@ -356,6 +376,25 @@ export class Stage3D {
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(sh.canvas, 0, sh.h - H, W, H, 0, 0, W, H);
     ctx.restore();
+  }
+  /** Haltères, kettlebells, medicine balls (voir charges.js) : formes faites une fois, placées à chaque image. */
+  updateCharges(fr) {
+    if (!fr.obj) return;
+    if (!this.charges) this.charges = [];
+    fr.obj.forEach((o, i) => {
+      if (!o) return;
+      let m = this.charges[i];
+      if (!m) { m = this.charges[i] = chargeMesh(o); this.scene.add(m); }
+      m.position.set(...o.c);
+      if (o.k === 'haltere') m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...o.ax));
+      else if (o.k === 'kettlebell') {
+        // repère : y = vers la poignée (o.up), x = côté (o.ax)
+        const y = new THREE.Vector3(...o.up).normalize();
+        const x = new THREE.Vector3(...o.ax); x.addScaledVector(y, -x.dot(y)).normalize();
+        const z = new THREE.Vector3().crossVectors(x, y);
+        m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+      }
+    });
   }
   /** Corde à sauter (voir rope.js) : un tube refait à chaque image. */
   updateRope(fr) {

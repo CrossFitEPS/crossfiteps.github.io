@@ -275,6 +275,16 @@ export function drawScene(g, cam, fr, baked, opts = {}) {
     const a = project(cam, rp[i]), b = project(cam, rp[i + 1]);
     items.push({ z: (a[2] + b[2]) / 2, draw: gg => { gg.save(); gg.strokeStyle = '#facc15'; gg.lineWidth = 2.2; gg.lineCap = 'round'; gg.beginPath(); gg.moveTo(a[0], a[1]); gg.lineTo(b[0], b[1]); gg.stroke(); gg.restore(); } });
   }
+  // charges tenues (haltère, kettlebell, medicine ball) : disques simples, triés avec le corps
+  for (const o of fr.obj || []) {
+    if (!o) continue;
+    const pts = o.k === 'haltere' ? [-1, 1].map(sg => [o.c[0] + o.ax[0] * 0.095 * sg, o.c[1] + o.ax[1] * 0.095 * sg, o.c[2] + o.ax[2] * 0.095 * sg]) : [o.c];
+    for (const q0 of pts) {
+      const q = project(cam, q0), rr = o.r * q[3];
+      const col = o.k === 'ballon' ? '#b91c1c' : '#1f2937';
+      items.push({ z: q[2] - 0.01, draw: gg => { gg.save(); gg.fillStyle = col; gg.strokeStyle = '#94a3b8'; gg.lineWidth = 1; gg.beginPath(); gg.arc(q[0], q[1], Math.max(2, rr), 0, Math.PI * 2); gg.fill(); gg.stroke(); gg.restore(); } });
+    }
+  }
   items.sort((a, b) => b.z - a.z);
   for (const it of items) it.draw(g);
 }

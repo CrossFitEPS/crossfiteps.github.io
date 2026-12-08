@@ -3,12 +3,18 @@
 import { DEFS as CARDIO } from './cardio.js';
 import { DEFS as RENFO } from './renfo.js';
 import { DEFS as STREET } from './street.js';
+import { DEFS as RENFO2 } from './renfo2.js';
+import { DEFS as RENFO3 } from './renfo3.js';
+import { DEFS as STREET2 } from './street2.js';
 import * as R from './renversements.js';
 
 const defs = {
   ...CARDIO,
   ...RENFO,
   ...STREET,
+  ...RENFO2,
+  ...RENFO3,
+  ...STREET2,
   // appui tendu renversé au mur (moteur de Gym EPS)
   'atr-face-mur': R.atrFaceMur,
   'atr-dos-mur': R.atrDosMur,

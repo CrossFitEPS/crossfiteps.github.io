@@ -39,11 +39,11 @@ export const CONTRACTIONS = {
   pliometrique: { nom: 'Pliométrique', info: 'on saute ou on rebondit.' },
 };
 
-// Paramètres qui reviennent souvent (recopiés dans les fiches pour que chaque fiche se lise seule).
-const TEMPS = { p: 'Temps de travail ou répétitions', moins: '20 s ou 6 répétitions', plus: '40 s ou 15 répétitions et plus' };
-const RECUP = { p: 'Récupération', moins: 'Plus longue (40 s, 1 min)', plus: 'Plus courte (20 s, 10 s)' };
-const RYTHME = { p: 'Rythme', moins: 'À son rythme', plus: 'Le plus vite possible en gardant le standard' };
-const TEMPO = { p: 'Tempo (vitesse du geste)', moins: 'Rythme naturel', plus: 'Descente lente en 3 s, pause de 2 s en bas' };
+// Paramètres qui reviennent souvent (recopiés dans les fiches pour que chaque fiche se lise seule) : voir communs.js.
+import { TEMPS, RECUP, RYTHME, TEMPO } from './communs.js';
+import { RENFO_PLUS } from './ex-renfo-plus.js';
+import { RENFO_BAS } from './ex-renfo-bas.js';
+import { STREET_PLUS } from './ex-street-plus.js';
 
 export const EXERCICES = [
   // =============================================================== CARDIO
@@ -330,7 +330,7 @@ export const EXERCICES = [
     ],
   },
   {
-    id: 'broad-jump', nom: 'Broad jump (saut en longueur)', axe: 'renfo', zone: 'bas', contraction: 'pliometrique', ref: true,
+    id: 'broad-jump', nom: 'Broad jump (saut en longueur)', axe: 'street', zone: 'bas', contraction: 'pliometrique', ref: true,
     muscles: ['Grands fessiers', 'Quadriceps', 'Mollets (triceps sural)', 'Ischio-jambiers'],
     standards: { depart: 'Debout, pieds joints.', atteindre: 'Sauter le plus loin possible vers l’avant.', arrivee: 'Réception pieds joints, en amortissant.' },
     consignes: ['Fléchir, bras en arrière.', 'Lancer les bras vers l’avant et pousser fort.', 'Se réceptionner pieds joints, genoux fléchis, et se stabiliser.'],
@@ -344,7 +344,7 @@ export const EXERCICES = [
     anim: 'broad-jump',
   },
   {
-    id: 'box-jump', nom: 'Box jump', axe: 'renfo', zone: 'bas', contraction: 'pliometrique',
+    id: 'box-jump', nom: 'Box jump', axe: 'street', zone: 'bas', contraction: 'pliometrique',
     muscles: ['Quadriceps', 'Grands fessiers', 'Mollets (triceps sural)'],
     standards: { depart: 'Debout, pieds largeur de hanches, face à une caisse solide.', atteindre: 'Réception pieds à plat sur la caisse, genoux fléchis.', arrivee: 'Se redresser debout sur la caisse, hanches tendues, puis redescendre en marchant en arrière.' },
     consignes: ['Fléchir, bras en arrière.', 'Lancer les bras et sauter en montant les genoux.', 'Se réceptionner en douceur, pieds entiers sur la caisse.', 'Redescendre un pied après l’autre (on ne saute pas en arrière).'],
@@ -359,7 +359,7 @@ export const EXERCICES = [
     anim: 'box-jump',
   },
   {
-    id: 'high-jump', nom: 'High jump (saut d’obstacle)', axe: 'renfo', zone: 'bas', contraction: 'pliometrique', ref: true,
+    id: 'high-jump', nom: 'High jump (saut d’obstacle)', axe: 'street', zone: 'bas', contraction: 'pliometrique', ref: true,
     muscles: ['Mollets (triceps sural)', 'Quadriceps', 'Grands fessiers'],
     standards: { depart: 'Debout, pieds joints, devant un obstacle bas.', atteindre: 'Sauter par-dessus l’obstacle, genoux montés.', arrivee: 'Réception souple, on repart dans l’autre sens.' },
     consignes: ['Petits sauts rebondis par-dessus l’obstacle.', 'Monter les genoux.', 'Choisir la hauteur de l’obstacle selon son niveau.'],
@@ -703,6 +703,9 @@ export const EXERCICES = [
       { niv: '3', nom: 'Chaise sur une jambe', anim: 'chaise-une-jambe', lien: 'chaise' },
     ],
   },
+  ...RENFO_PLUS,
+  ...RENFO_BAS,
+  ...STREET_PLUS,
 ];
 
 // Les 3 mobiles d'entraînement (fiche APSA académique, situation révélatrice).

@@ -3,6 +3,7 @@
 //  - au sol : le point le plus bas touche le sol (ou le matériel) et ne glisse pas → les roulades avancent toutes seules ;
 //  - appuis fixés (`plant`) : mains / pieds restent collés où ils se sont posés (cinématique inverse à 2 segments) ;
 //  - en vol (`fly` … `land`) : trajectoire balistique réelle (gravité 9,81 m/s²) entre l'appel et la réception.
+import { poserCharges, lerpObj } from './charges.js';
 import { DEG, add, sub, scl, dot, cross, len, norm, lerp, clamp, mm, mv, mtv, rx, ry, rz, col, rotBetween, monotone } from './math3.js';
 
 export const BODY = {
@@ -449,6 +450,7 @@ export function bake(anim, fps = 60) {
   // phases (étiquettes)
   const phases = [];
   keys.forEach(k => { if (k.label) phases.push({ t: k.t, label: k.label }); });
+  poserCharges({ frames, fps }, anim.charges); // haltères, kettlebells, medicine balls (charges.js)
   // retour: 'texte' = on rejoue le mouvement à l'envers (redescendre d'une corde comme on est monté)
   if (anim.retour) {
     for (let i = frames.length - 2; i >= 0; i--) frames.push({ ...frames[i], t: 2 * T - frames[i].t });
@@ -521,5 +523,5 @@ export function frameAt(b, t) {
   if (u < 1e-3 || i === j) return A;
   const P = {};
   for (const k in A.P) P[k] = lerp(A.P[k], B.P[k], u);
-  return { t, P, head: { fwd: lerp(A.head.fwd, B.head.fwd, u), up: lerp(A.head.up, B.head.up, u), right: lerp(A.head.right, B.head.right, u) } };
+  return { t, P, obj: lerpObj(A.obj, B.obj, u), head: { fwd: lerp(A.head.fwd, B.head.fwd, u), up: lerp(A.head.up, B.head.up, u), right: lerp(A.head.right, B.head.right, u) } };
 }

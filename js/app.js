@@ -17,7 +17,7 @@ const ZONE_ORDER = ['cardio', 'haut', 'bas', 'tronc'];
 // Renforcement musculaire : rangé par MUSCLE CIBLÉ (le 1er de la liste « muscles », sans la précision entre parenthèses ; demande de Gabin 08/12/2026)
 const cible = e => e.muscles[0].replace(/\s*\(.*\)\s*$/, '');
 const slugM = m => m.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const MUSCLE_ORDER = ['Quadriceps', 'Ischio-jambiers', 'Grands fessiers', 'Moyens fessiers', 'Adducteurs', 'Mollets', 'Grand droit', 'Obliques', 'Transverse', 'Lombaires', 'Pectoraux', 'Deltoïdes', 'Trapèzes', 'Grand dorsal', 'Biceps', 'Triceps'];
+const MUSCLE_ORDER = ['Quadriceps', 'Ischio-jambiers', 'Grands fessiers', 'Moyens fessiers', 'Adducteurs', 'Mollets', 'Grand droit', 'Obliques', 'Transverse', 'Lombaires', 'Pectoraux', 'Deltoïdes', 'Trapèzes', 'Grand dorsal', 'Biceps', 'Triceps', 'Avant-bras'];
 const rangM = m => { const i = MUSCLE_ORDER.indexOf(m); return i < 0 ? 99 : i; };
 /** Animation (ou null si elle manque ou plante : la fiche affiche alors « Animation à venir »). */
 function animDef(id) { try { return rawDef(id); } catch (err) { console.error('Animation', id, err); return null; } }
