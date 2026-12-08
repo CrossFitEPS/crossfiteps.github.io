@@ -9,11 +9,13 @@ const SUPA = { url: 'https://vvsmienmspftdzqykhnt.supabase.co', key: 'sb_publish
 // connexion, 5 élèves par tablette). Chaque élève garde SA session ; la tablette en retient la liste (sessionStorage :
 // tout s'efface en fermant l'onglet) et un « élève actif ». Durées (demande de Gabin 03/12/2026) : élève déconnecté
 // automatiquement au bout de 5 h (un camarade ne peut plus ouvrir son compte après le cours), professeur au bout d'un
-// mois (gardé sur l'appareil, localStorage). Le serveur applique les mêmes durées (crossfit_ouvrir).
+// mois (gardé sur l'appareil, localStorage) ; case « C'est ma tablette » : 1 an (08/12/2026). Le serveur applique les mêmes durées (crossfit_ouvrir).
 const KEY = 'crossfiteps:groupe';          // sessionStorage : { comptes: [{ jeton, prenom, nom, admin, fin }], actif }
-const KEY_PERSO = 'crossfiteps:session';   // localStorage : le compte professeur seulement
+const KEY_PERSO = 'crossfiteps:session';   // localStorage : le compte gardé sur l'appareil (professeur 1 mois, ou case « C'est ma tablette » 1 an)
 const MAX_GROUPE = 6;
 const DUREE_ELEVE = 5 * 3600e3, DUREE_PROF = 30 * 24 * 3600e3;
+// case « C'est ma tablette, rester connecté » (demande de Gabin 08/12/2026) : 1 an, élève ou professeur, gardé sur l'appareil
+const DUREE_PERSO = 365 * 24 * 3600e3;
 const valide = c => c && c.jeton && !(c.fin && c.fin < Date.now());
 let ctx = null;          // { app, $, esc, setAccent }
 let groupe = [];         // comptes connectés sur cette tablette
@@ -21,27 +23,29 @@ let moi = null;          // compte actif (celui dont on montre le carnet)
 
 const memeEleve = (a, b) => a.prenom.toLowerCase() === b.prenom.toLowerCase() && a.nom.toLowerCase() === b.nom.toLowerCase();
 function sauverGroupe() {
-  try { sessionStorage.setItem(KEY, JSON.stringify({ comptes: groupe.map(({ jeton, prenom, nom, admin, fin }) => ({ jeton, prenom, nom, admin, fin })), actif: groupe.indexOf(moi) })); } catch { /* navigation privée : en mémoire seulement */ }
+  try { sessionStorage.setItem(KEY, JSON.stringify({ comptes: groupe.map(({ jeton, prenom, nom, admin, fin, perso }) => ({ jeton, prenom, nom, admin, fin, perso })), actif: groupe.indexOf(moi) })); } catch { /* navigation privée : en mémoire seulement */ }
 }
 function lireGroupe() {
   try {
     const g = JSON.parse(sessionStorage.getItem(KEY) || 'null');
     if (g && Array.isArray(g.comptes) && g.comptes.filter(valide).length) { groupe = g.comptes.filter(valide); moi = groupe[g.actif] || groupe[0] || null; return; }
   } catch { /* */ }
-  try { const s = JSON.parse(localStorage.getItem(KEY_PERSO) || 'null'); if (valide(s) && s.admin) { groupe = [{ ...s, perso: true }]; moi = groupe[0]; } else if (s) localStorage.removeItem(KEY_PERSO); } catch { /* */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY_PERSO) || 'null'); if (valide(s)) { groupe = [{ ...s, perso: true }]; moi = groupe[0]; } else if (s) localStorage.removeItem(KEY_PERSO); } catch { /* */ }
 }
-function ajouterCompte(r) {
+function ajouterCompte(r, longue = false) {
   const i = groupe.findIndex(c => memeEleve(c, r));
   const admin = !!r.admin;
-  const c = { jeton: r.jeton, prenom: r.prenom, nom: r.nom, admin, perso: admin, fin: Date.now() + (admin ? DUREE_PROF : DUREE_ELEVE) };
+  const perso = admin || longue;
+  const c = { jeton: r.jeton, prenom: r.prenom, nom: r.nom, admin, perso, fin: Date.now() + (longue ? DUREE_PERSO : admin ? DUREE_PROF : DUREE_ELEVE) };
   if (i >= 0) groupe[i] = c; else groupe.push(c);
   moi = c;
-  if (admin) { try { localStorage.setItem(KEY_PERSO, JSON.stringify({ jeton: c.jeton, prenom: c.prenom, nom: c.nom, admin: true, fin: c.fin })); } catch { /* */ } }
+  if (perso) { try { localStorage.setItem(KEY_PERSO, JSON.stringify({ jeton: c.jeton, prenom: c.prenom, nom: c.nom, admin, fin: c.fin })); } catch { /* */ } }
   sauverGroupe(); majMenu();
 }
 function retirerCompte(c) {
   groupe = groupe.filter(x => x !== c);
-  if (c.perso) { try { localStorage.removeItem(KEY_PERSO); } catch { /* */ } }
+  // on compare aussi le jeton : après un rechargement de page, le compte gardé sur l'appareil doit partir quand même
+  try { const s = JSON.parse(localStorage.getItem(KEY_PERSO) || 'null'); if (c.perso || (s && s.jeton === c.jeton)) localStorage.removeItem(KEY_PERSO); } catch { /* */ }
   if (moi === c) moi = groupe[0] || null;
   sauverGroupe(); majMenu();
 }
@@ -185,6 +189,7 @@ export function pageConnexion() {
       <form class="panel auth-form" id="auth-form" autocomplete="off">
         <label><span>Prénom</span><input name="prenom" required maxlength="40" autocomplete="off" autocapitalize="words"></label>
         <label><span>Nom de famille</span><input name="nom" required maxlength="40" autocomplete="off" autocapitalize="words"></label>
+        ${groupe.length ? '' : '<label class="auth-check auth-perso"><input type="checkbox" name="longue"><span>📱 C’est ma tablette : rester connecté <small class="muted">(1 an, sans retaper le code. Seulement sur TA tablette ou TON téléphone, jamais sur une tablette du lycée)</small></span></label>'}
         <label><span>Code PIN <small class="muted">(4 chiffres)</small></span><input name="mdp" type="password" inputmode="none" readonly autocomplete="off" class="pin-in" required maxlength="4" placeholder="• • • •"></label>
         <label class="auth-confirm" hidden><span>Retape ton code PIN</span><input name="mdp2" type="password" inputmode="none" readonly autocomplete="off" class="pin-in" maxlength="4" placeholder="• • • •"></label>
         <div class="pinpad" id="pinpad" hidden role="group" aria-label="Pavé numérique du code PIN">
@@ -202,6 +207,8 @@ export function pageConnexion() {
     </div>`;
   const form = $('#auth-form');
   if (!form) return;
+  const caseLongue = form.longue, duree = form.querySelector('.auth-duree');
+  if (caseLongue && duree) caseLongue.onchange = () => { duree.textContent = caseLongue.checked ? 'Tu restes connecté(e) 1 an sur cet appareil.' : 'Déconnexion automatique au bout de 5 heures.'; };
   let mode = 'connexion';
   const setMode = m => {
     mode = m;
@@ -275,14 +282,15 @@ export function pageConnexion() {
     const fd = new FormData(form);
     const prenom = (fd.get('prenom') || '').trim(), nom = (fd.get('nom') || '').trim(), mdp = fd.get('mdp') || '';
     const msg = $('#auth-msg');
+    const longue = !!fd.get('longue');
     if (!prenom || !nom) { msg.textContent = 'Écris ton prénom et ton nom.'; return; }
     if (!ancien && !/^\d{4}$/.test(mdp)) { msg.textContent = 'Le code PIN, c’est 4 chiffres.'; return; }
     if (mode === 'inscription' && mdp !== fd.get('mdp2')) { msg.textContent = 'Les deux codes ne sont pas pareils : retape-le.'; form.mdp2.value = ''; ouvrirPad(form.mdp2); return; }
     const btn = form.querySelector('.auth-go');
     btn.disabled = true; msg.textContent = '…';
     try {
-      const r = await rpc(mode === 'inscription' ? 'crossfit_inscription' : 'crossfit_connexion', { p_prenom: prenom, p_nom: nom, p_mdp: mdp });
-      ajouterCompte(r);
+      const r = await rpc(mode === 'inscription' ? 'crossfit_inscription' : 'crossfit_connexion', { p_prenom: prenom, p_nom: nom, p_mdp: mdp, p_longue: longue });
+      ajouterCompte(r, longue);
       if (r.admin) { location.hash = '#/admin'; return; }
       // on reste ici pour l'élève suivant (le bouton « Ouvrir les carnets » est en haut)
       pageConnexion();
