@@ -7,6 +7,7 @@ Bibliothèque d'exercices de CrossFit (cross-training) pour les élèves de Gabi
 - Sources : la séquence « Crossfit » de 2nde B dans Carnet EPS (cycle `c-2nde-b-a-2-cross-training`) et la fiche APSA académique CrossFit, champ 5 (académie de la Polynésie française, juin 2020) : standards du mouvement (départ / à atteindre / arrivée = critères de réussite), muscles, difficulté − / +, les 3 mobiles (performance, santé, convivialité).
 - **Bibliothèque seulement, PAS de découpage par séance** (demande ferme de Gabin, 01/12/2026) : on ne range ni n'affiche les exercices par séance de la séquence.
 - **Jamais de barre** (ni barre chargée, ni barre de traction) : charges = haltères, kettlebells, medicine balls ; body rows sous une table solide (choix de Gabin, 01/12/2026).
+- **Renforcement musculaire = muscle par muscle** (demande de Gabin 08/12/2026) : dans `muscles`, le 1er = le muscle CIBLÉ (🎯), nom anatomique précis (Quadriceps, Grands fessiers, Grand droit, Obliques, Transverse, Lombaires, Deltoïdes…, jamais « bas du corps » ni « abdominaux ») ; la page `#/axe/renfo` est rangée et filtrée par ce muscle (`pageRenfo` dans `js/app.js`, ordre `MUSCLE_ORDER`). Street workout = exercices polyarticulaires, proches des gestes de tous les jours.
 - `parametres` sur chaque fiche : tout ce qui peut varier pour rendre l'exercice plus facile (`moins`) ou plus difficile (`plus`) : charge, amplitude, tempo, appuis, durée, récupération… (demande de Gabin).
 - `variantes` : niveaux − / = / + (cardio, renfo) ou 1 / 2 / 3 (street workout). `anim` absent = consigne seulement.
 

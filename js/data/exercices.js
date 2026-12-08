@@ -217,7 +217,7 @@ export const EXERCICES = [
   // =============================================================== RENFORCEMENT MUSCULAIRE
   {
     id: 'squat', nom: 'Squat', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
-    muscles: ['Quadriceps', 'Fessiers'],
+    muscles: ['Quadriceps', 'Grands fessiers', 'Adducteurs', 'Lombaires (gainage)'],
     standards: { depart: 'Debout, pieds largeur d’épaules.', atteindre: 'Les hanches passent sous les genoux.', arrivee: 'Retour debout, jambes tendues.' },
     consignes: ['Pousser les fesses en arrière comme pour s’asseoir.', 'Dos droit, poitrine ouverte, talons au sol.', 'Bras tendus devant pour l’équilibre.'],
     securite: ['Genoux dans l’axe des pieds.', 'Avec une charge : dos toujours droit, charge tenue contre la poitrine.'],
@@ -237,7 +237,7 @@ export const EXERCICES = [
   },
   {
     id: 'fentes', nom: 'Fentes', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
-    muscles: ['Quadriceps', 'Psoas', 'Fessiers'],
+    muscles: ['Quadriceps', 'Grands fessiers', 'Ischio-jambiers', 'Moyens fessiers (équilibre)', 'Psoas (jambe arrière)'],
     standards: { depart: 'Debout, pieds joints.', atteindre: 'Le genou arrière touche le sol.', arrivee: 'Retour debout, on change de jambe.' },
     consignes: ['Faire un grand pas en avant.', 'Descendre tout droit jusqu’à toucher le sol avec le genou arrière.', 'Le genou avant reste au-dessus de la cheville.', 'Pousser sur la jambe avant pour revenir.'],
     securite: ['Poser le genou en douceur (sur un tapis si besoin).', 'Buste droit.'],
@@ -257,7 +257,7 @@ export const EXERCICES = [
   },
   {
     id: 'step-up', nom: 'Step-up', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
-    muscles: ['Quadriceps', 'Fessiers', 'Mollets'],
+    muscles: ['Quadriceps', 'Grands fessiers', 'Mollets (triceps sural)'],
     standards: { depart: 'Debout face à un banc bas solide.', atteindre: 'Debout sur le banc, jambe tendue.', arrivee: 'Redescendre en arrière, changer de jambe.' },
     consignes: ['Poser tout le pied sur le banc.', 'Pousser sur la jambe du dessus (pas sur celle du sol).', 'Redescendre en contrôlant.'],
     securite: ['Banc stable, qui ne bouge pas. Regarder où on pose le pied.'],
@@ -272,7 +272,7 @@ export const EXERCICES = [
   },
   {
     id: 'fente-bulgare', nom: 'Fente bulgare (bulgarian split squat)', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
-    muscles: ['Quadriceps', 'Fessiers'],
+    muscles: ['Quadriceps', 'Grands fessiers', 'Moyens fessiers (équilibre)', 'Psoas (jambe arrière, étiré)'],
     standards: { depart: 'Pied arrière posé sur un banc, pied avant loin devant.', atteindre: 'La hanche passe sous le genou avant.', arrivee: 'Remonter, jambe avant presque tendue.' },
     consignes: ['Le dessus du pied arrière repose sur le banc.', 'Descendre tout droit, buste droit.', 'Faire toutes les répétitions d’un côté, puis changer.'],
     securite: ['Banc solide. Genou avant dans l’axe du pied.'],
@@ -291,7 +291,7 @@ export const EXERCICES = [
   },
   {
     id: 'hip-thrust', nom: 'Hip thrust', axe: 'renfo', zone: 'bas', contraction: 'dynamique', ref: true,
-    muscles: ['Fessiers', 'Ischio-jambiers'],
+    muscles: ['Grands fessiers', 'Ischio-jambiers', 'Lombaires'],
     standards: { depart: 'Haut du dos sur un banc, fesses près du sol, pieds à plat.', atteindre: 'Alignement épaules - bassin - genoux.', arrivee: 'Redescendre les fesses sans les poser.' },
     consignes: ['Pousser dans les talons pour monter le bassin.', 'Serrer les fesses en haut, tenir 1 seconde.', 'Menton rentré, regard vers les genoux.'],
     securite: ['Banc calé contre un mur. Ne pas creuser le bas du dos en haut.'],
@@ -312,7 +312,7 @@ export const EXERCICES = [
   },
   {
     id: 'chaise', nom: 'Chaise', axe: 'renfo', zone: 'bas', contraction: 'isometrique', ref: true,
-    muscles: ['Quadriceps'],
+    muscles: ['Quadriceps', 'Grands fessiers'],
     standards: { depart: 'Dos contre le mur.', atteindre: 'Cuisses horizontales, genoux à angle droit.', arrivee: 'Tenir le temps demandé, puis remonter.' },
     consignes: ['Glisser le dos le long du mur.', 'Genoux au-dessus des chevilles.', 'Respirer normalement pendant la tenue.'],
     securite: ['Arrêter si une douleur apparaît au genou.'],
@@ -331,7 +331,7 @@ export const EXERCICES = [
   },
   {
     id: 'broad-jump', nom: 'Broad jump (saut en longueur)', axe: 'renfo', zone: 'bas', contraction: 'pliometrique', ref: true,
-    muscles: ['Quadriceps', 'Fessiers', 'Mollets'],
+    muscles: ['Grands fessiers', 'Quadriceps', 'Mollets (triceps sural)', 'Ischio-jambiers'],
     standards: { depart: 'Debout, pieds joints.', atteindre: 'Sauter le plus loin possible vers l’avant.', arrivee: 'Réception pieds joints, en amortissant.' },
     consignes: ['Fléchir, bras en arrière.', 'Lancer les bras vers l’avant et pousser fort.', 'Se réceptionner pieds joints, genoux fléchis, et se stabiliser.'],
     securite: ['Réception souple, genoux dans l’axe. Espace libre devant.'],
@@ -345,7 +345,7 @@ export const EXERCICES = [
   },
   {
     id: 'box-jump', nom: 'Box jump', axe: 'renfo', zone: 'bas', contraction: 'pliometrique',
-    muscles: ['Quadriceps', 'Fessiers', 'Mollets'],
+    muscles: ['Quadriceps', 'Grands fessiers', 'Mollets (triceps sural)'],
     standards: { depart: 'Debout, pieds largeur de hanches, face à une caisse solide.', atteindre: 'Réception pieds à plat sur la caisse, genoux fléchis.', arrivee: 'Se redresser debout sur la caisse, hanches tendues, puis redescendre en marchant en arrière.' },
     consignes: ['Fléchir, bras en arrière.', 'Lancer les bras et sauter en montant les genoux.', 'Se réceptionner en douceur, pieds entiers sur la caisse.', 'Redescendre un pied après l’autre (on ne saute pas en arrière).'],
     securite: ['Caisse stable et non glissante, rien autour.', 'Toujours redescendre en marchant.', 'Commencer par une caisse basse.'],
@@ -360,7 +360,7 @@ export const EXERCICES = [
   },
   {
     id: 'high-jump', nom: 'High jump (saut d’obstacle)', axe: 'renfo', zone: 'bas', contraction: 'pliometrique', ref: true,
-    muscles: ['Mollets', 'Quadriceps'],
+    muscles: ['Mollets (triceps sural)', 'Quadriceps', 'Grands fessiers'],
     standards: { depart: 'Debout, pieds joints, devant un obstacle bas.', atteindre: 'Sauter par-dessus l’obstacle, genoux montés.', arrivee: 'Réception souple, on repart dans l’autre sens.' },
     consignes: ['Petits sauts rebondis par-dessus l’obstacle.', 'Monter les genoux.', 'Choisir la hauteur de l’obstacle selon son niveau.'],
     securite: ['Obstacle en mousse qui tombe si on le touche.'],
@@ -374,7 +374,7 @@ export const EXERCICES = [
   },
   {
     id: 'planche', nom: 'Planche (gainage)', axe: 'renfo', zone: 'tronc', contraction: 'isometrique', ref: true,
-    muscles: ['Transverse', 'Abdominaux'],
+    muscles: ['Transverse', 'Grand droit', 'Obliques', 'Grands fessiers', 'Deltoïdes (épaules)'],
     standards: { depart: 'Sur les avant-bras et la pointe des pieds.', atteindre: 'Corps aligné : épaules, bassin, chevilles.', arrivee: 'Tenir le temps demandé.' },
     consignes: ['Coudes sous les épaules.', 'Rentrer le nombril, serrer les fesses.', 'Regard vers le sol, respirer.'],
     securite: ['Stop dès que le dos se creuse.'],
@@ -394,7 +394,7 @@ export const EXERCICES = [
   },
   {
     id: 'russian-twist', nom: 'Russian twist', axe: 'renfo', zone: 'tronc', contraction: 'dynamique', ref: true,
-    muscles: ['Obliques', 'Abdominaux'],
+    muscles: ['Obliques', 'Grand droit', 'Psoas'],
     standards: { depart: 'Assis, buste penché en arrière, pieds suspendus.', atteindre: 'On pivote le buste pour toucher le sol d’un côté.', arrivee: 'Puis de l’autre côté.' },
     consignes: ['Dos droit, buste à 45°.', 'Tourner les épaules, pas seulement les bras.', 'Toucher le sol à côté de la hanche.'],
     securite: ['Garder le dos droit, ne pas l’arrondir.'],
@@ -414,7 +414,7 @@ export const EXERCICES = [
   // --- Gainage et abdominaux (demande de Gabin, 01/12/2026 : obliques, transverse, crunchs de face et sur les côtés)
   {
     id: 'crunch', nom: 'Crunch', axe: 'renfo', zone: 'tronc', contraction: 'dynamique',
-    muscles: ['Grand droit (abdominaux)'],
+    muscles: ['Grand droit (partie haute)'],
     standards: { depart: 'Allongé sur le dos, genoux fléchis, pieds à plat.', atteindre: 'Les omoplates décollent du sol, le bas du dos reste collé.', arrivee: 'Redescendre en contrôlant, sans reposer la tête.' },
     consignes: ['Mains croisées sur la poitrine (ou aux tempes, sans tirer sur la nuque).', 'Enrouler le haut du dos en soufflant.', 'Regard vers le plafond, un poing entre le menton et la poitrine.'],
     securite: ['Ne jamais tirer sur la nuque avec les mains.', 'Le bas du dos reste au sol.'],
@@ -447,7 +447,7 @@ export const EXERCICES = [
   },
   {
     id: 'crunch-bicyclette', nom: 'Crunch bicyclette', axe: 'renfo', zone: 'tronc', contraction: 'dynamique',
-    muscles: ['Obliques', 'Grand droit', 'Fléchisseurs de hanche'],
+    muscles: ['Obliques', 'Grand droit', 'Psoas'],
     standards: { depart: 'Sur le dos, épaules décollées, mains aux tempes, jambes en l’air.', atteindre: 'Le coude va vers le genou opposé, l’autre jambe se tend.', arrivee: 'On alterne, comme pour pédaler.' },
     consignes: ['Tourner les épaules d’un côté puis de l’autre.', 'La jambe tendue reste au-dessus du sol.', 'Souffler à chaque rotation.'],
     securite: ['Bas du dos collé au sol. Ne pas tirer sur la nuque.'],
@@ -461,7 +461,7 @@ export const EXERCICES = [
   },
   {
     id: 'toucher-talons', nom: 'Toucher de talons', axe: 'renfo', zone: 'tronc', contraction: 'dynamique',
-    muscles: ['Obliques'],
+    muscles: ['Obliques', 'Grand droit'],
     standards: { depart: 'Sur le dos, genoux fléchis, pieds à plat, épaules décollées.', atteindre: 'Se pencher sur le côté pour toucher le talon avec la main.', arrivee: 'Toucher l’autre talon, en alternant.' },
     consignes: ['Bras tendus le long du corps, au-dessus du sol.', 'Le buste se penche sur le côté (pas vers l’avant).', 'Les épaules restent décollées tout le temps.'],
     securite: ['Garder le menton légèrement rentré.'],
@@ -474,7 +474,7 @@ export const EXERCICES = [
   },
   {
     id: 'releve-jambes', nom: 'Relevés de jambes', axe: 'renfo', zone: 'tronc', contraction: 'dynamique',
-    muscles: ['Grand droit (bas des abdominaux)', 'Transverse', 'Fléchisseurs de hanche'],
+    muscles: ['Grand droit (partie basse)', 'Psoas', 'Transverse'],
     standards: { depart: 'Allongé sur le dos, jambes tendues, mains sous les fesses ou le long du corps.', atteindre: 'Jambes à la verticale.', arrivee: 'Redescendre lentement sans toucher le sol.' },
     consignes: ['Plaquer le bas du dos au sol pendant tout le mouvement.', 'Monter les jambes serrées, tendues.', 'Redescendre lentement (2 à 3 s).'],
     securite: ['Si le bas du dos se creuse : plier les genoux ou s’arrêter plus haut.'],
@@ -488,7 +488,7 @@ export const EXERCICES = [
   },
   {
     id: 'dead-bug', nom: 'Dead bug', axe: 'renfo', zone: 'tronc', contraction: 'dynamique',
-    muscles: ['Transverse', 'Grand droit'],
+    muscles: ['Transverse', 'Grand droit', 'Obliques'],
     standards: { depart: 'Sur le dos, bras tendus vers le plafond, hanches et genoux à angle droit.', atteindre: 'Un bras derrière la tête et la jambe opposée tendue près du sol.', arrivee: 'Revenir, puis l’autre côté.' },
     consignes: ['Le bas du dos reste collé au sol tout le temps.', 'Bouger lentement, en soufflant.', 'Bras et jambe opposés en même temps.'],
     securite: ['Si le dos se creuse, ne pas descendre la jambe aussi bas.'],
@@ -502,7 +502,7 @@ export const EXERCICES = [
   },
   {
     id: 'bird-dog', nom: 'Bird dog', axe: 'renfo', zone: 'tronc', contraction: 'dynamique',
-    muscles: ['Transverse', 'Lombaires', 'Fessiers'],
+    muscles: ['Lombaires (érecteurs du rachis)', 'Grands fessiers', 'Transverse', 'Deltoïdes (épaules)'],
     standards: { depart: 'À quatre pattes : mains sous les épaules, genoux sous les hanches.', atteindre: 'Un bras tendu devant et la jambe opposée tendue derrière, à l’horizontale.', arrivee: 'Revenir, puis l’autre côté.' },
     consignes: ['Le dos reste plat, comme une table.', 'Le bassin ne bascule pas sur le côté.', 'Tenir 2 secondes en position tendue.'],
     securite: ['Regard vers le sol, nuque dans l’axe du dos.'],
@@ -516,7 +516,7 @@ export const EXERCICES = [
   },
   {
     id: 'superman', nom: 'Superman', axe: 'renfo', zone: 'tronc', contraction: 'isometrique',
-    muscles: ['Lombaires', 'Fessiers', 'Dos'],
+    muscles: ['Lombaires (érecteurs du rachis)', 'Grands fessiers', 'Trapèzes', 'Ischio-jambiers'],
     standards: { depart: 'Allongé sur le ventre, bras tendus devant.', atteindre: 'Bras, poitrine et jambes décollés de quelques centimètres.', arrivee: 'Tenir, puis reposer.' },
     consignes: ['Regarder le sol : la nuque reste dans l’axe.', 'Décoller peu, mais garder les bras et les jambes tendus.', 'Serrer les fesses.'],
     securite: ['Ne pas lever la tête vers l’avant. Arrêter si le bas du dos fait mal.'],
@@ -653,7 +653,7 @@ export const EXERCICES = [
   },
   {
     id: 'planche-laterale', nom: 'Planche latérale', axe: 'renfo', zone: 'tronc', contraction: 'isometrique',
-    muscles: ['Obliques', 'Transverse'],
+    muscles: ['Obliques', 'Carré des lombes', 'Moyens fessiers', 'Transverse'],
     standards: { depart: 'Sur le côté, en appui sur un avant-bras.', atteindre: 'Bassin décollé, corps aligné.', arrivee: 'Tenir, puis changer de côté.' },
     consignes: ['Coude sous l’épaule.', 'Pieds l’un sur l’autre (ou l’un devant l’autre).', 'Pousser le bassin vers le haut.'],
     securite: ['Stop si l’épaule fait mal.'],
@@ -667,7 +667,7 @@ export const EXERCICES = [
   },
   {
     id: 'hollow-body', nom: 'Hollow body', axe: 'renfo', zone: 'tronc', contraction: 'isometrique',
-    muscles: ['Abdominaux', 'Transverse'],
+    muscles: ['Grand droit', 'Transverse', 'Psoas'],
     standards: { depart: 'Allongé sur le dos, bras au-dessus de la tête.', atteindre: 'Épaules et jambes décollées, bas du dos collé au sol.', arrivee: 'Tenir le temps demandé.' },
     consignes: ['Plaquer le bas du dos au sol.', 'Décoller les épaules et les jambes tendues.', 'Le corps forme une banane.'],
     securite: ['Si le bas du dos décolle : monter les jambes plus haut ou plier les genoux.'],

@@ -14,6 +14,11 @@ const zoneTag = z => `<span class="ztag" style="--zc:${ZONES[z].couleur}">${esc(
 const NIV_COL = { '−': '#22c55e', '=': '#3b82f6', '+': '#ef4444', 1: '#22c55e', 2: '#f59e0b', 3: '#ef4444', 4: '#a855f7' };
 const nivBadge = n => `<i class="niv" style="background:${NIV_COL[n] || '#64748b'}">${n === '=' ? '•' : esc(n)}</i>`;
 const ZONE_ORDER = ['cardio', 'haut', 'bas', 'tronc'];
+// Renforcement musculaire : rangé par MUSCLE CIBLÉ (le 1er de la liste « muscles », sans la précision entre parenthèses ; demande de Gabin 08/12/2026)
+const cible = e => e.muscles[0].replace(/\s*\(.*\)\s*$/, '');
+const slugM = m => m.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const MUSCLE_ORDER = ['Quadriceps', 'Ischio-jambiers', 'Grands fessiers', 'Moyens fessiers', 'Adducteurs', 'Mollets', 'Grand droit', 'Obliques', 'Transverse', 'Lombaires', 'Pectoraux', 'Deltoïdes', 'Trapèzes', 'Grand dorsal', 'Biceps', 'Triceps'];
+const rangM = m => { const i = MUSCLE_ORDER.indexOf(m); return i < 0 ? 99 : i; };
 /** Animation (ou null si elle manque ou plante : la fiche affiche alors « Animation à venir »). */
 function animDef(id) { try { return rawDef(id); } catch (err) { console.error('Animation', id, err); return null; } }
 
@@ -59,7 +64,12 @@ function exCard(e) {
   return `<a class="el-card" href="#/exercice/${e.id}" style="--fc:${a.couleur}">
     <canvas data-anim="${e.anim}" data-accent="${a.couleur}" aria-hidden="true"></canvas>
     <span class="play-hint" aria-hidden="true"><svg viewBox="0 0 10 12"><path d="M0 0 L10 6 L0 12Z"/></svg></span>
-    <div class="el-body"><h3>${esc(e.nom)}</h3>${zoneTag(e.zone)}</div></a>`;
+    <div class="el-body"><h3>${esc(e.nom)}</h3>${e.axe === 'renfo' ? muscleTags(e) : zoneTag(e.zone)}</div></a>`;
+}
+/** Renforcement : muscle ciblé (en couleur) + les autres muscles travaillés. */
+function muscleTags(e) {
+  const autres = e.muscles.slice(1).map(m => m.replace(/\s*\(.*\)\s*$/, ''));
+  return `<span class="ztag" style="--zc:${ZONES[e.zone].couleur}">🎯 ${esc(cible(e))}</span>${autres.length ? `<small class="m-autres">+ ${esc(autres.join(', '))}</small>` : ''}`;
 }
 
 // ------------------------------------------------------------------ accueil
@@ -106,11 +116,32 @@ function pageHome() {
 }
 
 // ------------------------------------------------------------------ liste d'un axe / d'une partie du corps
+/** Renforcement musculaire : une section par muscle ciblé, filtres par muscle. */
+function pageRenfo(a, all, sel) {
+  const muscles = [...new Set(all.map(cible))].sort((x, y) => rangM(x) - rangM(y) || x.localeCompare(y, 'fr'));
+  const shown = muscles.filter(m => !sel || slugM(m) === sel);
+  const coul = m => ZONES[all.find(e => cible(e) === m).zone].couleur;
+  app.innerHTML = `
+    <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>${esc(a.titre)}</span></nav>
+    <div class="page-head page-enter"><div><h1>${a.ico} <em>${esc(a.titre)}</em></h1><p>${esc(a.resume)} Rangés par muscle ciblé (🎯) ; les autres muscles qui travaillent sont écrits en dessous. Touche un exercice pour voir l’animation.</p></div></div>
+    <div class="filters" role="group" aria-label="Filtrer par muscle ciblé">
+      <a class="chip ${!sel ? 'on' : ''}" href="#/axe/renfo">Tous</a>
+      ${muscles.map(m => `<a class="chip ${sel === slugM(m) ? 'on' : ''}" href="#/axe/renfo/${slugM(m)}"><i style="background:${coul(m)}"></i>${esc(m)}</a>`).join('')}
+    </div>
+    ${(shown.length ? shown : muscles).map(m => `
+      <section class="level-block page-enter">
+        <div class="level-head"><span class="level-badge zone-badge" style="background:${coul(m)}"></span><div><h2>🎯 ${esc(m)}</h2></div></div>
+        <div class="grid el-grid">${all.filter(e => cible(e) === m).map(exCard).join('')}</div>
+      </section>`).join('')}`;
+  lazyThumbs(app);
+}
+
 function pageAxe(id, zone) {
   const a = axeById(id);
   if (!a) return pageNotFound();
   setAccent(a.couleur);
   const all = EXERCICES.filter(e => e.axe === id);
+  if (id === 'renfo') return pageRenfo(a, all, zone);
   const zones = ZONE_ORDER.filter(z => all.some(e => e.zone === z));
   const shown = zone && zones.includes(zone) ? [zone] : zones;
   app.innerHTML = `
@@ -179,7 +210,7 @@ function pageExercice(id) {
         </div>
         <div class="panel"><h2>Comment faire</h2><ol class="howto">${e.consignes.map(c => `<li>${esc(c)}</li>`).join('')}</ol></div>
         <div class="panel"><h2>Les étapes du mouvement</h2><ol class="phase-list" id="phases"></ol></div>
-        <div class="panel"><h2>Muscles sollicités</h2><div class="mat">${e.muscles.map(m => `<span>${esc(m)}</span>`).join('')}</div>
+        <div class="panel"><h2>Muscles sollicités</h2><div class="mat">${e.muscles.map((m, i) => `<span${i === 0 && e.axe === 'renfo' ? ' class="m-cible"' : ''}>${i === 0 && e.axe === 'renfo' ? '🎯 ' : ''}${esc(m)}</span>`).join('')}</div>
           <p class="muted small"><b>${esc(C.nom)}</b> : ${esc(C.info)}</p></div>
         <div class="panel"><h2>Sécurité</h2><ul class="checks">${e.securite.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
         <div class="warn"><span>⚠️</span><span><b>Erreur fréquente :</b> ${esc(e.erreur)}</span></div>
