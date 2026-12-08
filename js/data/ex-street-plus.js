@@ -1,6 +1,111 @@
 // Street workout / gymnastique : exercices ajoutés le 08/12/2026, polyarticulaires, proches des gestes de tous les jours.
 // Même forme que les fiches de exercices.js. Animations : js/anims/street2.js.
-import { TEMPS, RECUP, TEMPO } from './communs.js';
+import { TEMPS, RECUP, TEMPO, RYTHME } from './communs.js';
 
 export const STREET_PLUS = [
+  {
+    id: 'souleve-terre-kettlebell', nom: 'Soulevé de terre avec kettlebell (ramasser une charge)', axe: 'street', zone: 'bas', contraction: 'dynamique',
+    muscles: ['Grands fessiers', 'Ischio-jambiers', 'Lombaires', 'Quadriceps', 'Avant-bras (prise)'],
+    standards: { depart: 'Debout, pieds largeur d’épaules, la kettlebell posée au sol entre les pieds.', atteindre: 'Fesses en arrière, genoux fléchis, dos plat : on saisit la kettlebell à deux mains.', arrivee: 'On finit debout, jambes tendues, kettlebell bras tendus devant les cuisses.' },
+    consignes: ['Pousser les fesses en arrière, genoux fléchis, poitrine ouverte et regard devant.', 'Le dos reste plat du début à la fin : la kettlebell monte en poussant dans les jambes, pas en tirant avec le dos.', 'Reposer la kettlebell de la même façon. C’est le bon geste pour soulever un carton ou un sac lourd sans se faire mal au dos.'],
+    securite: ['Dos plat tout le temps : si le dos s’arrondit, on arrête et on allège la charge.', 'Charge adaptée à l’élève (on doit pouvoir faire 10 répétitions propres) ; espace libre autour de soi.'],
+    erreur: 'Dos qui s’arrondit et jambes presque tendues : on soulève avec le dos.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Charge', moins: 'Kettlebell légère, ou un petit sac', plus: 'Kettlebell plus lourde' },
+      { p: 'Hauteur de départ', moins: 'Kettlebell posée sur un banc ou une marche (départ plus haut)', plus: 'Kettlebell au sol' },
+      { p: 'Position des pieds', moins: 'Pieds écartés, pointes vers l’extérieur', plus: 'Pieds largeur du bassin' },
+    ],
+    anim: 'souleve-terre-kettlebell',
+  },
+  {
+    id: 'marche-fermier', nom: 'Marche du fermier (porter ses courses)', axe: 'street', zone: 'tronc', contraction: 'statique',
+    muscles: ['Avant-bras (prise)', 'Trapèzes', 'Transverse', 'Obliques', 'Fessiers'],
+    standards: { depart: 'Debout, un haltère lourd dans chaque main, bras tendus le long du corps.', atteindre: 'On marche en gardant le buste droit et les épaules basses.', arrivee: 'On se pose à la fin du trajet sans lâcher les haltères.' },
+    consignes: ['Épaules basses et en arrière, regard devant, ventre serré.', 'Petits pas réguliers, sans balancer le buste d’un côté à l’autre.', 'C’est exactement ce qu’on fait pour porter ses courses ou deux seaux d’eau.'],
+    securite: ['Charge qui permet de garder le dos droit tout le trajet.', 'Parcours dégagé, sol sec ; on pose les haltères en fléchissant les genoux, dos plat, jamais en se penchant jambes tendues.'],
+    erreur: 'Les épaules qui montent vers les oreilles et le buste qui se penche d’un côté.',
+    parametres: [
+      TEMPS, RECUP,
+      { p: 'Charge', moins: 'Haltères légers', plus: 'Haltères lourds, ou une kettlebell dans chaque main' },
+      { p: 'Distance ou durée', moins: '10 m', plus: '30 m ou 40 s' },
+      { p: 'Nombre de charges', moins: 'Un seul haltère, d’un côté (puis de l’autre)', plus: 'Deux haltères, un dans chaque main' },
+    ],
+    anim: 'marche-fermier',
+  },
+  {
+    id: 'se-relever-sol', nom: 'Se relever du sol sans les mains', axe: 'street', zone: 'bas', contraction: 'dynamique',
+    muscles: ['Quadriceps', 'Grands fessiers', 'Ischio-jambiers', 'Grand droit', 'Mollets'],
+    standards: { depart: 'Assis au sol, dos droit, bras devant (ou assis en tailleur).', atteindre: 'On se relève debout sans poser les mains au sol ni sur les genoux.', arrivee: 'On finit debout, stable, puis on redescend s’asseoir en contrôlant.' },
+    consignes: ['Pencher le buste vers l’avant, ramener les pieds sous soi et peser dessus.', 'Se redresser en poussant dans les jambes, bras devant pour garder l’équilibre.', 'Redescendre doucement, sans se laisser tomber. C’est le geste pour se relever d’un tapis de sol, ou d’une chaise, sans aide.'],
+    securite: ['Tapis au sol et espace libre autour de soi.', 'Pas d’à-coup du dos : on se relève avec les jambes. En cas de perte d’équilibre, on s’assoit.'],
+    erreur: 'Se jeter en arrière puis en avant pour prendre de l’élan.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Position de départ', moins: 'Assis, genoux fléchis, pieds à plat (une main peut aider)', plus: 'Assis en tailleur, jambes croisées' },
+      { p: 'Aide des bras', moins: 'Une main posée au sol pour se relever', plus: 'Bras croisés sur la poitrine' },
+      { p: 'Variante « Turkish get-up »', moins: 'Sans charge, un poing fermé tendu au plafond', plus: 'Avec une kettlebell légère tenue bras tendu (seulement avec le professeur)' },
+    ],
+    anim: 'se-relever-sol',
+  },
+  {
+    id: 'goblet-squat', nom: 'Goblet squat (squat avec kettlebell)', axe: 'street', zone: 'bas', contraction: 'dynamique',
+    muscles: ['Quadriceps', 'Grands fessiers', 'Ischio-jambiers', 'Grand droit', 'Lombaires'],
+    standards: { depart: 'Debout, pieds largeur d’épaules, kettlebell tenue contre la poitrine par les cornes, coudes vers le bas.', atteindre: 'Les cuisses arrivent parallèles au sol, dos droit.', arrivee: 'On finit debout, jambes tendues.' },
+    consignes: ['Garder la kettlebell collée à la poitrine, coudes entre les genoux en bas.', 'Genoux dans l’axe des pieds, talons au sol, dos droit.', 'Pousser dans les talons pour remonter. C’est le geste pour s’accroupir et se relever avec une charge dans les bras.'],
+    securite: ['Charge adaptée : le dos reste droit et les talons restent au sol.', 'Pas de rebond en bas ; kettlebell tenue fermement par les cornes.'],
+    erreur: 'Les genoux qui rentrent vers l’intérieur et les talons qui décollent.',
+    parametres: [
+      TEMPS, RECUP, TEMPO,
+      { p: 'Charge', moins: 'Kettlebell légère, ou sans charge', plus: 'Kettlebell plus lourde' },
+      { p: 'Profondeur', moins: 'Descendre à moitié', plus: 'Descendre le plus bas possible, dos droit' },
+      { p: 'Position en bas', moins: 'Pas de pause', plus: 'Pause de 2 s en bas' },
+    ],
+    anim: 'goblet-squat',
+  },
+  {
+    id: 'wall-ball', nom: 'Wall ball (medicine ball contre le mur)', axe: 'street', zone: 'bas', contraction: 'dynamique',
+    muscles: ['Quadriceps', 'Grands fessiers', 'Deltoïdes', 'Triceps', 'Grand droit'],
+    standards: { depart: 'Face au mur, à environ 60 cm, medicine ball tenu contre la poitrine.', atteindre: 'Squat cuisses parallèles au sol, puis le ballon touche la cible sur le mur (environ 2,70 m de haut).', arrivee: 'On rattrape le ballon et on enchaîne dans le squat suivant.' },
+    consignes: ['Descendre en squat, dos droit, ballon contre la poitrine.', 'En remontant, pousser les jambes puis lancer le ballon vers le haut du mur.', 'Rattraper le ballon bras fléchis et s’accroupir tout de suite : c’est le geste pour lancer une charge en hauteur, comme un sac sur une étagère.'],
+    securite: ['Ballon pas trop lourd (le lancer doit rester facile) ; personne devant le mur ni autour du lanceur.', 'Mur lisse, sans objet fragile ; garder le dos droit à la réception.'],
+    erreur: 'Lancer avec les bras seulement, sans pousser dans les jambes.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Poids du ballon', moins: 'Ballon léger (2 à 3 kg)', plus: 'Ballon lourd (6 kg et plus)' },
+      { p: 'Hauteur de la cible', moins: 'Cible plus basse (2,40 m)', plus: 'Cible plus haute (3 m)' },
+      { p: 'Distance au mur', moins: 'Plus près du mur', plus: 'Plus loin du mur' },
+    ],
+    anim: 'wall-ball',
+  },
+  {
+    id: 'kettlebell-swing', nom: 'Kettlebell swing', axe: 'street', zone: 'bas', contraction: 'dynamique',
+    muscles: ['Grands fessiers', 'Ischio-jambiers', 'Lombaires', 'Deltoïdes', 'Avant-bras (prise)'],
+    standards: { depart: 'Debout, pieds largeur d’épaules, kettlebell tenue à deux mains devant les cuisses.', atteindre: 'Les hanches s’étendent d’un coup : la kettlebell monte bras tendus jusqu’à hauteur des épaules.', arrivee: 'La kettlebell redescend entre les jambes, puis on se redresse.' },
+    consignes: ['Fesses en arrière, dos plat, kettlebell entre les cuisses (charnière de hanche).', 'Pousser les hanches vers l’avant : ce sont les jambes et les fessiers qui lancent la kettlebell, pas les bras.', 'En haut, le corps est droit et gainé. C’est le geste pour lancer un sac derrière soi ou le balancer vers l’avant.'],
+    securite: ['Dos plat tout le temps, jamais plus haut que les épaules.', 'Espace libre devant et derrière ; kettlebell tenue fermement, ne jamais la lâcher en haut.'],
+    erreur: 'Soulever la kettlebell avec les bras et les épaules, et plier le dos.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Charge', moins: 'Kettlebell légère', plus: 'Kettlebell plus lourde' },
+      { p: 'Hauteur', moins: 'Montée jusqu’au bas du ventre seulement', plus: 'Jusqu’à hauteur des épaules (jamais plus haut)' },
+      { p: 'Apprentissage', moins: 'Charnière de hanche sans charge, puis sans élan', plus: 'Enchaînement continu, sans pause' },
+    ],
+    anim: 'kettlebell-swing',
+  },
+  {
+    id: 'marche-ours', nom: 'Marche de l’ours (bear crawl)', axe: 'street', zone: 'tronc', contraction: 'dynamique',
+    muscles: ['Deltoïdes', 'Triceps', 'Grand droit', 'Transverse', 'Quadriceps'],
+    standards: { depart: 'À quatre pattes, mains sous les épaules, genoux sous les hanches et décollés du sol (environ 5 cm).', atteindre: 'On avance main droite + pied gauche, puis main gauche + pied droit, dos plat.', arrivee: 'On finit après 4 pas, le dos plat et le bassin bas.' },
+    consignes: ['Garder le dos plat et les genoux près du sol, sans les poser.', 'Avancer toujours une main et le pied du côté opposé en même temps.', 'Regarder le sol, un peu devant les mains. C’est le geste de ramper ou de se déplacer à quatre pattes sous un obstacle.'],
+    securite: ['Sol propre et non glissant, ou tapis ; espace dégagé devant.', 'Stop posture : poignets ou épaules douloureux, dos qui se creuse.'],
+    erreur: 'Le bassin qui monte très haut ou qui se balance d’un côté à l’autre.',
+    parametres: [
+      TEMPS, RECUP, RYTHME,
+      { p: 'Hauteur des genoux', moins: 'Genoux posés au sol entre les pas', plus: 'Genoux à 5 cm, puis à 2 cm du sol' },
+      { p: 'Distance', moins: '5 m', plus: '15 m, aller et retour en reculant' },
+      { p: 'Sens', moins: 'Vers l’avant', plus: 'Vers l’arrière, ou en diagonale' },
+    ],
+    anim: 'marche-ours',
+  },
 ];

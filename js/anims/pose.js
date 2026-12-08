@@ -27,6 +27,7 @@ export function pose(s) {
     put('an' + S, s['an' + S] ?? s.an);
     put('f' + S, s['f' + S] ?? s.ff);
     put('h' + S, s['h' + S] ?? s.hf);
+    put('elv' + S, s['elv' + S] ?? s.elv); // haussement d'épaule (cm)
   }
   for (const k of ['lean', 'yaw', 'roll', 'x', 'z']) put(k, s[k]);
   return c;

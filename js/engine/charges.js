@@ -1,6 +1,6 @@
 // Charges tenues dans les mains : haltère, kettlebell, medicine ball (demande de Gabin 08/12/2026 : exercices avec charges).
 // Dans une définition d'animation :
-//   charges: [{ k: 'haltere' | 'kettlebell' | 'ballon', main: 'R' | 'L' | '2', pend?: 'bras' | 'bas', vol?: { t0, tm, t1, cible: [x, y, z] }, sol?: [x, z] }]
+//   charges: [{ k: 'haltere' | 'kettlebell' | 'ballon', main: 'R' | 'L' | '2', axe?: 'cote' | 'avant' | 'avantbras', pend?: 'bras' | 'bas', vol?: { t0, tm, t1, cible: [x, y, z] }, sol?: [x, z] }]
 //   - main '2' = tenue à deux mains (au milieu des deux paumes) ; 'R' / 'L' = une main ;
 //   - kettlebell : la boule pend sous la poignée, dans l'axe des bras (pend: 'bras', swing) ou à la verticale (pend: 'bas', goblet, soulevé de terre) ;
 //   - vol (medicine ball lancé, wall ball) : lâché à t0, touche la cible à tm, rattrapé à t1 (trajets paraboliques) ;
@@ -25,7 +25,14 @@ function uneCharge(P, ch) {
   const r = TAILLE[ch.k] ?? 0.05;
   if (ch.k === 'haltere') {
     const S = ch.main === 'L' ? 'L' : 'R';
-    return { k: 'haltere', c: paume(P, S), ax: cote(P), up: norm(sub(P['wr' + S], P['el' + S])), r };
+    // axe de l'haltère : gauche-droite (défaut, paumes vers l'avant ou vers le haut), vers l'avant (prise neutre, élévations latérales)
+    // ou dans l'axe de l'avant-bras (haltère tenu debout par une tête à deux mains, extension derrière la nuque)
+    const fa = norm(sub(P['wr' + S], P['el' + S]));
+    let ax = cote(P);
+    if (ch.axe === 'avantbras') ax = fa;
+    else if (ch.axe === 'avant') { const v = sub(P['to' + S], P['he' + S]); ax = norm([v[0], 0, v[2]]); }
+    // tenu debout dans l'axe de l'avant-bras : l'haltère dépasse des mains (une tête dans les paumes, l'autre plus loin)
+    return { k: 'haltere', c: ch.axe === 'avantbras' ? add(paume(P, S), scl(fa, 0.08)) : paume(P, S), ax, up: fa, r };
   }
   const prise = ch.main === '2' ? lerp(paume(P, 'R'), paume(P, 'L'), 0.5) : paume(P, ch.main === 'L' ? 'L' : 'R');
   if (ch.k === 'kettlebell') {

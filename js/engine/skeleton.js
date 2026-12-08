@@ -23,6 +23,7 @@ export const CHANNELS = [
   'shRf', 'shRa', 'shRr', 'elR', 'wrR', 'shLf', 'shLa', 'shLr', 'elL', 'wrL',
   'hpRf', 'hpRa', 'hpRr', 'knR', 'anR', 'hpLf', 'hpLa', 'hpLr', 'knL', 'anL',
   'fR', 'fL', 'hR', 'hL', 'lean', 'yaw', 'roll', 'x', 'z',
+  'elvR', 'elvL', // haussement de l'épaule (cm), pour les shrugs
 ];
 export const REST = Object.fromEntries(CHANNELS.map(c => [c, 0]));
 Object.assign(REST, { shRa: 6, shLa: 6, elR: 8, elL: 8, fR: 1, fL: 1 });
@@ -49,7 +50,7 @@ export function fk(c, rootPos, mem) {
   for (const S of ['R', 'L']) {
     const s = S === 'R' ? 1 : -1;
     const f = c['sh' + S + 'f'];
-    const lift = 0.035 * clamp((f - 60) / 110, 0, 1) + 0.02 * clamp((c['sh' + S + 'a'] - 60) / 60, 0, 1);
+    const lift = 0.035 * clamp((f - 60) / 110, 0, 1) + 0.02 * clamp((c['sh' + S + 'a'] - 60) / 60, 0, 1) + clamp(c['elv' + S] || 0, 0, 8) / 100;
     P['sh' + S] = add(P.nb, mv(F.l2, [BODY.shoulder[0], BODY.shoulder[1] + lift, s * BODY.shoulder[2]]));
     F['sh' + S] = mm(F.l2, ball(f, c['sh' + S + 'a'], c['sh' + S + 'r'], s));
     P['el' + S] = add(P['sh' + S], mv(F['sh' + S], [0, -BODY.uarm, 0]));
