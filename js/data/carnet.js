@@ -43,4 +43,60 @@ export const PAGES = [
       { type: 'texte', id: 'prefere', label: 'Mon format préféré (et pourquoi)' },
     ],
   },
+  {
+    // demandé par Gabin le 15/12/2026, d'après la séance 2 de Carnet prof (2nde B, 16/12/2026)
+    id: 'seance-2-renfo',
+    titre: 'Séance 2 : Le renforcement musculaire',
+    sous: 'Un muscle, un exercice ; tenir, répéter, rebondir',
+    consigne: 'À chaque poste, note l’exercice fait, ton niveau (− facile, = standard, + difficile), ton RPE (effort ressenti de 1 à 10) et le muscle que tu as senti travailler (pose la main dessus). Est-ce bien le muscle ciblé 🎯 de la fiche ?',
+    blocs: [
+      {
+        type: 'tableau', id: 'haut', titre: 'Atelier haut du corps',
+        colonnes: [
+          { id: 'exercice', label: 'Exercice', type: 'exercice' },
+          { id: 'niveau', label: 'Niveau (− / = / +)', type: 'niveau' },
+          { id: 'rpe', label: 'RPE (1-10)', type: 'rpe' },
+          { id: 'senti', label: 'Muscle que j’ai senti', type: 'texte' },
+        ],
+        lignes: ['🎯 Pectoraux', '🎯 Deltoïdes', '🎯 Trapèzes', '🎯 Grand dorsal', '🎯 Biceps', '🎯 Triceps', '🎯 Avant-bras'],
+      },
+      {
+        type: 'tableau', id: 'tronc', titre: 'Atelier tronc',
+        colonnes: [
+          { id: 'exercice', label: 'Exercice', type: 'exercice' },
+          { id: 'niveau', label: 'Niveau (− / = / +)', type: 'niveau' },
+          { id: 'rpe', label: 'RPE (1-10)', type: 'rpe' },
+          { id: 'senti', label: 'Muscle que j’ai senti', type: 'texte' },
+        ],
+        lignes: ['🎯 Grand droit (haut)', '🎯 Grand droit (bas)', '🎯 Obliques', '🎯 Obliques en tenue', '🎯 Transverse', '🎯 Transverse en mouvement', '🎯 Lombaires'],
+      },
+      {
+        type: 'tableau', id: 'bas', titre: 'Atelier bas du corps',
+        colonnes: [
+          { id: 'exercice', label: 'Exercice', type: 'exercice' },
+          { id: 'niveau', label: 'Niveau (− / = / +)', type: 'niveau' },
+          { id: 'rpe', label: 'RPE (1-10)', type: 'rpe' },
+          { id: 'senti', label: 'Muscle que j’ai senti', type: 'texte' },
+        ],
+        lignes: ['🎯 Quadriceps', '🎯 Quadriceps en tenue', '🎯 Ischio-jambiers', '🎯 Grands fessiers', '🎯 Moyens fessiers', '🎯 Mollets', '🎯 Une jambe (fente bulgare)'],
+      },
+      {
+        type: 'tableau', id: 'contractions', titre: 'Tenir, répéter, rebondir : les 3 types de contraction',
+        colonnes: [
+          { id: 'exercice', label: 'Exercice', type: 'exercice' },
+          { id: 'rpe', label: 'RPE (1-10)', type: 'rpe' },
+          { id: 'ressenti', label: 'Ce que j’ai senti (brûlure, tremblements, fatigue, force du 1er et du dernier saut…)', type: 'texte' },
+        ],
+        lignes: [
+          'Isométrie · bas du corps', 'Isométrie · haut du corps', 'Isométrie · tronc',
+          'Dynamique · bas du corps', 'Dynamique · haut du corps', 'Dynamique · tronc',
+          'Pliométrie · bas du corps', 'Pliométrie · haut du corps', 'Pliométrie · tronc',
+        ],
+      },
+      { type: 'texte', id: 'comparaison', label: 'Bilan : pour un même muscle (les quadriceps), qu’est-ce qui change entre tenir (chaise), monter-descendre (squat) et sauter (squat jump) ?' },
+      { type: 'texte', id: 'mieux-senti', label: 'Pour chaque atelier (haut du corps, tronc, bas du corps) : l’exercice où j’ai le mieux senti le muscle ciblé' },
+      { type: 'texte', id: 'difficile', label: 'Le muscle le plus difficile à faire travailler pour moi, et le niveau (− / = / +) qui me convient' },
+      { type: 'texte', id: 'courbatures', label: 'Courbatures le lendemain (où ?)' },
+    ],
+  },
 ];
