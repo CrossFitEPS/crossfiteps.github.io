@@ -431,12 +431,15 @@ function champ(col, val, nomChamp, lecture, ligne = 0) {
       : Number(v) > POULS_15S_MAX
         ? `${esc(v)} <small class="muted">(sûrement déjà par minute)</small>`
         : `${esc(v)} <small class="muted">(${Number(v) * 4}/min)</small>`;
+    if (col.type === 'charge' && v !== '') return `${esc(v)} kg`;
     return v === '' ? '<span class="muted">—</span>' : esc(v);
   }
   if (col.type === 'niveau') return `<div class="niv-pick" role="radiogroup" aria-label="${esc(col.label)}">${['−', '=', '+'].map(n => `<label><input type="radio" name="${nomChamp}" value="${n}" ${v === n ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>`;
   // RPE : 10 boutons à toucher (plus rapide qu'une liste déroulante) ; on retouche le même pour l'enlever
   if (col.type === 'rpe') return `<div class="rpe-pick" role="radiogroup" aria-label="${esc(col.label)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<label><input type="radio" name="${nomChamp}" value="${n}" ${String(v) === String(n) ? 'checked' : ''}><span style="--r:${n}">${n}</span></label>`).join('')}</div>`;
   if (col.type === 'pouls') return `<div class="pouls-in"><input name="${nomChamp}" type="text" inputmode="numeric" maxlength="5" value="${esc(v)}" aria-label="${esc(col.label)}"><small class="muted" data-x4>${poulsAide(v)}</small></div>`;
+  // charge utilisée (haltère, kettlebell, medicine ball…), en kg (demande de Gabin 15/12/2026)
+  if (col.type === 'charge') return `<div class="charge-in"><input name="${nomChamp}" type="text" inputmode="decimal" maxlength="5" placeholder="0" value="${esc(v)}" aria-label="${esc(col.label)}"><span>kg</span></div>`;
   if (col.type === 'exercice') return `<input name="${nomChamp}" list="cf-exos" maxlength="60" value="${esc(v)}" aria-label="${esc(col.label)}">`;
   return `<input name="${nomChamp}" maxlength="200" value="${esc(v)}" aria-label="${esc(col.label)}">`;
 }
@@ -455,7 +458,7 @@ function pageHTML(p, donnees = {}, lecture = false) {
     }
     const t = donnees[b.id] || {};
     return `<div class="cf-bloc">${b.titre ? `<h3>${esc(b.titre)}</h3>` : ''}
-      <div class="cf-table" style="--cols:${b.colonnes.length}">
+      <div class="cf-table${b.colonnes.length >= 5 ? ' cf-large' : ''}" style="--cols:${b.colonnes.length}">
         <div class="cf-row cf-head"><span></span>${b.colonnes.map(c => `<span>${esc(c.label)}</span>`).join('')}</div>
         ${b.lignes.map((l, i) => `<div class="cf-row"><b>${esc(l)}</b>${b.colonnes.map(c => `<span class="cf-cell" data-l="${esc(c.label)}">${champ(c, (t[i] || {})[c.id], `${b.id}.${i}.${c.id}`, lecture, i)}</span>`).join('')}</div>`).join('')}
       </div></div>`;
