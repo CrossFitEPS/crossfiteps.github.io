@@ -69,7 +69,7 @@ function exCard(e) {
 /** Renforcement : muscle ciblé (en couleur) + les autres muscles travaillés. */
 function muscleTags(e) {
   const autres = e.muscles.slice(1).map(m => m.replace(/\s*\(.*\)\s*$/, ''));
-  return `<span class="ztag" style="--zc:${ZONES[e.zone].couleur}">🎯 ${esc(cible(e))}</span>${autres.length ? `<small class="m-autres">+ ${esc(autres.join(', '))}</small>` : ''}`;
+  return `<span class="ztag" style="--zc:${ZONES[e.zone].couleur}">🎯 ${esc(cible(e))}</span>${autres.length ? `<small class="m-autres">+ ${esc(autres.join(', '))}</small>` : ''}<small class="m-autres">${esc(CONTRACTIONS[e.contraction]?.nom || '')}</small>`;
 }
 
 // ------------------------------------------------------------------ accueil
@@ -117,31 +117,44 @@ function pageHome() {
 
 // ------------------------------------------------------------------ liste d'un axe / d'une partie du corps
 /** Renforcement musculaire : une section par muscle ciblé, filtres par muscle. */
-function pageRenfo(a, all, sel) {
-  const muscles = [...new Set(all.map(cible))].sort((x, y) => rangM(x) - rangM(y) || x.localeCompare(y, 'fr'));
-  const shown = muscles.filter(m => !sel || slugM(m) === sel);
-  const coul = m => ZONES[all.find(e => cible(e) === m).zone].couleur;
+function pageRenfo(a, tous, sel, contr) {
+  // 2 tris qui se combinent : muscle ciblé (#/axe/renfo/<muscle>) et type de contraction (?c=dynamique|isometrique|pliometrique)
+  const ct = CONTRACTIONS[contr] ? contr : null;
+  const all = ct ? tous.filter(e => e.contraction === ct) : tous;
+  const muscles = [...new Set(tous.map(cible))].sort((x, y) => rangM(x) - rangM(y) || x.localeCompare(y, 'fr'));
+  const avec = new Set(all.map(cible));
+  const shown = muscles.filter(m => avec.has(m) && (!sel || slugM(m) === sel));
+  const coul = m => ZONES[tous.find(e => cible(e) === m).zone].couleur;
+  const lien = (m, c) => `#/axe/renfo${m ? '/' + m : ''}${c ? '?c=' + c : ''}`;
+  const nb = k => tous.filter(e => e.contraction === k && (!sel || slugM(cible(e)) === sel)).length;
   app.innerHTML = `
     <nav class="crumbs page-enter"><a href="#/">Accueil</a> › <span>${esc(a.titre)}</span></nav>
     <div class="page-head page-enter"><div><h1>${a.ico} <em>${esc(a.titre)}</em></h1><p>${esc(a.resume)} Rangés par muscle ciblé (🎯) ; les autres muscles qui travaillent sont écrits en dessous. Touche un exercice pour voir l’animation.</p></div></div>
-    <div class="filters" role="group" aria-label="Filtrer par muscle ciblé">
-      <a class="chip ${!sel ? 'on' : ''}" href="#/axe/renfo">Tous</a>
-      ${muscles.map(m => `<a class="chip ${sel === slugM(m) ? 'on' : ''}" href="#/axe/renfo/${slugM(m)}"><i style="background:${coul(m)}"></i>${esc(m)}</a>`).join('')}
+    <div class="filters" role="group" aria-label="Trier par type de contraction">
+      <span class="filt-lab">Contraction</span>
+      <a class="chip ${!ct ? 'on' : ''}" href="${lien(sel, null)}">Toutes</a>
+      ${Object.entries(CONTRACTIONS).map(([k, c]) => `<a class="chip ${ct === k ? 'on' : ''}" href="${lien(sel, k)}" title="${esc(c.info)}">${esc(c.nom)} <small>${nb(k)}</small></a>`).join('')}
     </div>
-    ${(shown.length ? shown : muscles).map(m => `
+    <div class="filters" role="group" aria-label="Trier par muscle ciblé">
+      <span class="filt-lab">Muscle</span>
+      <a class="chip ${!sel ? 'on' : ''}" href="${lien(null, ct)}">Tous</a>
+      ${muscles.map(m => `<a class="chip ${sel === slugM(m) ? 'on' : ''} ${avec.has(m) ? '' : 'vide'}" href="${lien(slugM(m), ct)}"><i style="background:${coul(m)}"></i>${esc(m)}</a>`).join('')}
+    </div>
+    ${ct ? `<p class="filt-info page-enter"><b>${esc(CONTRACTIONS[ct].nom)}</b> : ${esc(CONTRACTIONS[ct].info)}</p>` : ''}
+    ${shown.length ? shown.map(m => `
       <section class="level-block page-enter">
         <div class="level-head"><span class="level-badge zone-badge" style="background:${coul(m)}"></span><div><h2>🎯 ${esc(m)}</h2></div></div>
         <div class="grid el-grid">${all.filter(e => cible(e) === m).map(exCard).join('')}</div>
-      </section>`).join('')}`;
+      </section>`).join('') : `<p class="filt-info page-enter">Aucun exercice ${ct ? esc(CONTRACTIONS[ct].nom.toLowerCase()) : ''}${sel ? ' pour ce muscle' : ' dans le renforcement musculaire'} pour l’instant.${ct === 'pliometrique' ? ' Les sauts (box jump, broad jump, high jump, squat jump…) sont dans <a href="#/axe/street">Gymnastique / street workout</a> et <a href="#/axe/cardio">Cardio</a>.' : ''} <a href="${lien(null, null)}">Voir tous les exercices</a></p>`}`;
   lazyThumbs(app);
 }
 
-function pageAxe(id, zone) {
+function pageAxe(id, zone, contr) {
   const a = axeById(id);
   if (!a) return pageNotFound();
   setAccent(a.couleur);
   const all = EXERCICES.filter(e => e.axe === id);
-  if (id === 'renfo') return pageRenfo(a, all, zone);
+  if (id === 'renfo') return pageRenfo(a, all, zone, contr);
   const zones = ZONE_ORDER.filter(z => all.some(e => e.zone === z));
   const shown = zone && zones.includes(zone) ? [zone] : zones;
   app.innerHTML = `
@@ -660,7 +673,7 @@ function route() {
   const [a, b, c] = path.split('/');
   document.querySelectorAll('[data-nav]').forEach(x => x.classList.toggle('on', (x.dataset.nav === 'home' && (!a || a === 'axe' || a === 'exercice' || a === 'zone')) || x.dataset.nav === a || (x.dataset.nav === 'carnet' && ['connexion', 'carnet', 'admin'].includes(a))));
   if (!a) pageHome();
-  else if (a === 'axe') pageAxe(b, c);
+  else if (a === 'axe') pageAxe(b, c, new URLSearchParams(query || '').get('c'));
   else if (a === 'zone') pageZone(b);
   else if (a === 'exercice') pageExercice(b);
   else if (a === 'circuit') pageCircuit(b, query);
