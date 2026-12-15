@@ -676,3 +676,7 @@ button, a, input, select, label, summary, .chip { touch-action: manipulation; }
   .cf-large .cf-cell:has(.rpe-pick), .cf-large .cf-cell:empty { grid-column: 1 / -1; }
   .cf-large .cf-cell:empty { display: none; }
 }
+
+/* Carnet : consigne d'un tableau et dosage imposé sous l'exercice */
+.cf-aide { margin: -2px 0 10px; padding: 8px 12px; border-left: 3px solid var(--fc, #22c55e); background: color-mix(in srgb, var(--fc, #22c55e) 8%, transparent); border-radius: 0 10px 10px 0; font-weight: 600; }
+.cf-dose { display: block; margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--fc, #22c55e); }

@@ -421,7 +421,7 @@ function champ(col, val, nomChamp, lecture, ligne = 0) {
   const esc = ctx.esc;
   // exercices déjà écrits par le professeur (demande de Gabin 15/12/2026) : la fiche sert de guide ; un lien ouvre la fiche
   // de l'exercice (en revenant en arrière, on retrouve le carnet : il est enregistré avant de partir). Rien n'est enregistré.
-  if (col.fixes && col.fixes[ligne]) return lienExos(col.fixes[ligne]);
+  if (col.fixes && col.fixes[ligne]) return lienExos(col.fixes[ligne]) + (col.doses && col.doses[ligne] ? `<span class="cf-dose">⏱ ${esc(col.doses[ligne])}</span>` : '');
   if (col.parLigne) col = { ...col, type: col.parLigne[ligne] || 'texte' };   // type différent selon la ligne
   if (col.type === 'circuit') return celluleCircuit(v, nomChamp, lecture);
   if (col.type === 'vide') return '';
@@ -457,7 +457,7 @@ function pageHTML(p, donnees = {}, lecture = false) {
       return `<div class="cf-bloc cf-ligne"><b>${esc(b.label)}</b><span class="cf-cell" data-l="Battements en 15 s">${champ({ type: 'pouls', label: b.label }, v, b.id, lecture)}</span>${b.aide ? `<small class="muted">${esc(b.aide)}</small>` : ''}</div>`;
     }
     const t = donnees[b.id] || {};
-    return `<div class="cf-bloc">${b.titre ? `<h3>${esc(b.titre)}</h3>` : ''}
+    return `<div class="cf-bloc">${b.titre ? `<h3>${esc(b.titre)}</h3>` : ''}${b.aide ? `<p class="cf-aide">${esc(b.aide)}</p>` : ''}
       <div class="cf-table${b.colonnes.length >= 5 ? ' cf-large' : ''}" style="--cols:${b.colonnes.length}">
         <div class="cf-row cf-head"><span></span>${b.colonnes.map(c => `<span>${esc(c.label)}</span>`).join('')}</div>
         ${b.lignes.map((l, i) => `<div class="cf-row"><b>${esc(l)}</b>${b.colonnes.map(c => `<span class="cf-cell" data-l="${esc(c.label)}">${champ(c, (t[i] || {})[c.id], `${b.id}.${i}.${c.id}`, lecture, i)}</span>`).join('')}</div>`).join('')}
@@ -641,7 +641,7 @@ async function pageGroupe(pageId) {
       <div class="gr-els">${liste.map((_, k) => ligneEleve(k, champ({ type: 'pouls', label: b.label }, valeurDe(avant[k], b.id), `${k}:${b.id}`, false))).join('')}</div></section>`;
     if (b.type === 'texte') return `<section class="cf-bloc gr-bloc"><h3>${esc(b.label)}</h3>
       <div class="gr-els">${liste.map((_, k) => ligneEleve(k, `<textarea name="${k}:${b.id}" rows="2" maxlength="1500" aria-label="${esc(b.label)}">${esc(valeurDe(avant[k], b.id))}</textarea>`)).join('')}</div></section>`;
-    return `<section class="cf-bloc gr-bloc">${b.titre ? `<h3>${esc(b.titre)}</h3>` : ''}${b.lignes.map((l, i) => {
+    return `<section class="cf-bloc gr-bloc">${b.titre ? `<h3>${esc(b.titre)}</h3>` : ''}${b.aide ? `<p class="cf-aide">${esc(b.aide)}</p>` : ''}${b.lignes.map((l, i) => {
       const com = b.colonnes.filter(c => typeDe(c, i) !== 'vide' && estCommun(c, i));
       const ind = b.colonnes.filter(c => typeDe(c, i) !== 'vide' && !estCommun(c, i));
       return `<div class="gr-atelier"><h4>${esc(l)}</h4>
