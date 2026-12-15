@@ -43,6 +43,9 @@ export const CONTRACTIONS = {
 import { TEMPS, RECUP, RYTHME, TEMPO } from './communs.js';
 import { RENFO_PLUS } from './ex-renfo-plus.js';
 import { RENFO_BAS } from './ex-renfo-bas.js';
+import { RENFO_ISO } from './ex-renfo-iso.js';
+import { RENFO_PLIO_BAS } from './ex-renfo-plio-bas.js';
+import { RENFO_PLIO_HAUT } from './ex-renfo-plio-haut.js';
 import { STREET_PLUS } from './ex-street-plus.js';
 
 export const EXERCICES = [
@@ -705,6 +708,9 @@ export const EXERCICES = [
   },
   ...RENFO_PLUS,
   ...RENFO_BAS,
+  ...RENFO_ISO,
+  ...RENFO_PLIO_BAS,
+  ...RENFO_PLIO_HAUT,
   ...STREET_PLUS,
 ];
 
