@@ -655,3 +655,8 @@ button, a, input, select, label, summary, .chip { touch-action: manipulation; }
 .chip small { opacity: .7; margin-left: 4px; }
 .chip.vide { opacity: .45; }
 .filt-info { color: var(--muted); margin: 4px 0 14px; }
+
+/* Carnet : exercice déjà écrit par le professeur = lien vers sa fiche (cible tactile ≥ 44 px) */
+.cf-exos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.cf-exo-lien { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 12px; border-radius: 10px; background: color-mix(in srgb, var(--fc, #22c55e) 14%, transparent); color: inherit; font-weight: 600; text-decoration: none; line-height: 1.25; }
+.cf-exo-lien:hover, .cf-exo-lien:focus-visible { background: color-mix(in srgb, var(--fc, #22c55e) 26%, transparent); }

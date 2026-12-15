@@ -408,9 +408,20 @@ function poulsAide(v) {
   if (n > POULS_15S_MAX) return `⚠️ ${n} en 15 s, c'est impossible : si c'est ton pouls par minute, tape ${Math.round(n / 4)}`;
   return `= ${n * 4}/min`;
 }
+/** Exercice(s) imposé(s) d'une ligne : liens vers leurs fiches (« A ou B »). */
+function lienExos(ids) {
+  const esc = ctx.esc;
+  return `<span class="cf-exos">${[].concat(ids).map(id => {
+    const e = EXERCICES.find(x => x.id === id);
+    return e ? `<a class="cf-exo-lien" href="#/exercice/${e.id}">${esc(e.nom)} ›</a>` : esc(id);
+  }).join(' <small class="muted">ou</small> ')}</span>`;
+}
 function champ(col, val, nomChamp, lecture, ligne = 0) {
   const v = val ?? '';
   const esc = ctx.esc;
+  // exercices déjà écrits par le professeur (demande de Gabin 15/12/2026) : la fiche sert de guide ; un lien ouvre la fiche
+  // de l'exercice (en revenant en arrière, on retrouve le carnet : il est enregistré avant de partir). Rien n'est enregistré.
+  if (col.fixes && col.fixes[ligne]) return lienExos(col.fixes[ligne]);
   if (col.parLigne) col = { ...col, type: col.parLigne[ligne] || 'texte' };   // type différent selon la ligne
   if (col.type === 'circuit') return celluleCircuit(v, nomChamp, lecture);
   if (col.type === 'vide') return '';
@@ -642,7 +653,7 @@ async function pageGroupe(pageId) {
     <div class="page-head page-enter"><div><h1>${esc(p.titre)} <em>· le groupe</em></h1><p>${liste.map(c => `${esc(c.prenom)} ${esc(c.nom)}`).join(', ')}</p></div></div>
     <form class="panel cf-page gr-page page-enter" id="cf-form" autocomplete="off">
       <label class="cf-date"><span>Date</span><input type="date" name="g:date" value="${esc(communs.get('date'))}"></label>
-      <p class="cf-consigne">${esc(p.consigne)} <b>Chacun remplit sa ligne ; l’exercice se note une fois pour tout le groupe.</b></p>
+      <p class="cf-consigne">${esc(p.consigne)} <b>Chacun remplit sa ligne${p.blocs.some(b => b.type === 'tableau' && b.colonnes.some(c => !c.fixes && estCommun(c, 0))) ? ' ; l’exercice se note une fois pour tout le groupe' : ''}.</b></p>
       ${p.blocs.map(blocHTML).join('')}
       <datalist id="cf-exos">${EX_NOMS.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       <div class="cf-save gr-save"><button type="submit" class="seq-go">💾 Enregistrer</button>

@@ -7,6 +7,7 @@
 //      types de colonne : 'exercice' (texte avec la liste des exercices proposée), 'niveau' (− = +), 'rpe' (1 à 10),
 //      'pouls' (battements en 15 s, affiche × 4), 'texte', 'circuit' (bouton « Joindre mon circuit » : lien vers le circuit
 //      préparé dans « Mon circuit », rouvert tel quel). parLigne: ['circuit', 'exercice', …] = un type différent par ligne.
+//      `fixes: [id | [id, id], …]` sur une colonne = exercice déjà écrit pour chaque ligne (lien vers sa fiche, rien à remplir).
 //  - { type: 'texte', id, label }  (zone de texte libre)
 //  - { type: 'pouls', id, label, aide? }  (une seule valeur : battements en 15 s, avec le calcul × 4)
 
@@ -48,12 +49,12 @@ export const PAGES = [
     id: 'seance-2-renfo',
     titre: 'Séance 2 : Le renforcement musculaire',
     sous: 'Un muscle, un exercice ; tenir, répéter, rebondir',
-    consigne: 'À chaque poste, note l’exercice fait, ton niveau (− facile, = standard, + difficile), ton RPE (effort ressenti de 1 à 10) et le muscle que tu as senti travailler (pose la main dessus). Est-ce bien le muscle ciblé 🎯 de la fiche ?',
+    consigne: 'L’exercice de chaque poste est déjà écrit : touche-le pour voir son animation. À chaque poste, note ton niveau (− facile, = standard, + difficile), ton RPE (effort ressenti de 1 à 10) et le muscle que tu as senti travailler (pose la main dessus). Est-ce bien le muscle ciblé 🎯 de la fiche ?',
     blocs: [
       {
         type: 'tableau', id: 'haut', titre: 'Atelier haut du corps',
         colonnes: [
-          { id: 'exercice', label: 'Exercice', type: 'exercice' },
+          { id: 'exercice', label: 'Exercice', type: 'exercice', fixes: ['developpe-couche-halteres', 'elevations-laterales', 'haussement-epaules', 'rowing-un-bras', 'curl-halteres', ['kickback-triceps', 'extension-triceps-nuque'], 'flexion-poignet'] },
           { id: 'niveau', label: 'Niveau (− / = / +)', type: 'niveau' },
           { id: 'rpe', label: 'RPE (1-10)', type: 'rpe' },
           { id: 'senti', label: 'Muscle que j’ai senti', type: 'texte' },
@@ -63,7 +64,7 @@ export const PAGES = [
       {
         type: 'tableau', id: 'tronc', titre: 'Atelier tronc',
         colonnes: [
-          { id: 'exercice', label: 'Exercice', type: 'exercice' },
+          { id: 'exercice', label: 'Exercice', type: 'exercice', fixes: ['crunch', 'releve-jambes', ['crunch-bicyclette', 'russian-twist'], 'planche-laterale', 'planche', 'dead-bug', ['superman', 'bird-dog']] },
           { id: 'niveau', label: 'Niveau (− / = / +)', type: 'niveau' },
           { id: 'rpe', label: 'RPE (1-10)', type: 'rpe' },
           { id: 'senti', label: 'Muscle que j’ai senti', type: 'texte' },
@@ -73,7 +74,7 @@ export const PAGES = [
       {
         type: 'tableau', id: 'bas', titre: 'Atelier bas du corps',
         colonnes: [
-          { id: 'exercice', label: 'Exercice', type: 'exercice' },
+          { id: 'exercice', label: 'Exercice', type: 'exercice', fixes: ['squat', 'chaise', 'souleve-terre-roumain', 'hip-thrust', 'abduction-hanche', 'mollets-marche', 'fente-bulgare'] },
           { id: 'niveau', label: 'Niveau (− / = / +)', type: 'niveau' },
           { id: 'rpe', label: 'RPE (1-10)', type: 'rpe' },
           { id: 'senti', label: 'Muscle que j’ai senti', type: 'texte' },
@@ -83,7 +84,7 @@ export const PAGES = [
       {
         type: 'tableau', id: 'contractions', titre: 'Tenir, répéter, rebondir : les 3 types de contraction',
         colonnes: [
-          { id: 'exercice', label: 'Exercice', type: 'exercice' },
+          { id: 'exercice', label: 'Exercice', type: 'exercice', fixes: ['chaise', 'pompe-tenue', 'planche', 'squat', 'pompes', 'crunch', 'squat-jump', 'pompe-explosive', 'passes-medecine-ball-assis'] },
           { id: 'rpe', label: 'RPE (1-10)', type: 'rpe' },
           { id: 'ressenti', label: 'Ce que j’ai senti (brûlure, tremblements, fatigue, force du 1er et du dernier saut…)', type: 'texte' },
         ],
