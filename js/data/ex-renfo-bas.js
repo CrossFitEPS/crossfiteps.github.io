@@ -4,6 +4,21 @@ import { TEMPS, RECUP, TEMPO } from './communs.js';
 
 export const RENFO_BAS = [
   {
+    id: 'fentes-sautees', nom: 'Fentes sautées', axe: 'renfo', zone: 'bas', contraction: 'pliometrique',
+    muscles: ['Quadriceps', 'Grands fessiers', 'Ischio-jambiers', 'Mollets (triceps sural)', 'Moyens fessiers (équilibre)'],
+    standards: { depart: 'En fente : jambe avant fléchie à 90°, genou arrière près du sol, buste droit.', atteindre: 'Sauter et changer de jambe en l’air.', arrivee: 'Réception souple en fente, l’autre jambe devant, sans que le genou arrière tape le sol.' },
+    consignes: ['Pousser fort sur les deux jambes pour décoller.', 'Changer de jambe en l’air, bras opposés aux jambes comme en course.', 'Réception sur l’avant du pied avant, en amortissant, puis on enchaîne.'],
+    securite: ['Sol qui ne glisse pas, chaussures lacées. Le genou avant reste au-dessus de la cheville, jamais vers l’intérieur.', 'Si le genou arrière tape le sol : sauter moins haut ou faire des fentes sans saut.'],
+    erreur: 'Atterrir jambe avant tendue ou genou qui rentre vers l’intérieur.',
+    parametres: [
+      TEMPS, RECUP,
+      { p: 'Saut', moins: 'Fentes alternées sans saut (on change de jambe en marchant)', plus: 'Saut haut, changement rapide' },
+      { p: 'Enchaînement', moins: 'On se stabilise 2 s entre deux sauts', plus: 'Sauts rebondis, sans pause' },
+      { p: 'Amplitude', moins: 'Fente courte, on descend à mi-hauteur', plus: 'Fente profonde, genou arrière près du sol' },
+    ],
+    anim: 'fente-sautee',
+  },
+  {
     id: 'souleve-terre-roumain', nom: 'Soulevé de terre jambes tendues (roumain) avec haltères', axe: 'renfo', zone: 'bas', contraction: 'dynamique',
     muscles: ['Ischio-jambiers', 'Grands fessiers', 'Lombaires (érecteurs du rachis)', 'Avant-bras (fléchisseurs des doigts)'],
     standards: { depart: 'Debout, un haltère dans chaque main devant les cuisses, genoux à peine fléchis, dos plat.', atteindre: 'Les fesses sont parties en arrière, le dos reste plat, les haltères descendent le long des jambes jusqu’à mi-tibia.', arrivee: 'Remonter bien droit en serrant les fesses.' },

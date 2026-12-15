@@ -130,8 +130,8 @@ export const EXERCICES = [
     ],
   },
   {
-    id: 'squat-jump', nom: 'Squat jump', axe: 'cardio', zone: 'bas', contraction: 'pliometrique', ref: true,
-    muscles: ['Quadriceps', 'Fessiers', 'Mollets'],
+    id: 'squat-jump', nom: 'Squat jump', axe: 'renfo', zone: 'bas', contraction: 'pliometrique', ref: true, // en renfo depuis le 15/12/2026 (Gabin)
+    muscles: ['Quadriceps', 'Grands fessiers', 'Mollets (triceps sural)', 'Ischio-jambiers'],
     standards: { depart: 'Debout, pieds largeur d’épaules.', atteindre: 'Cuisses parallèles au sol, puis saut le plus haut possible.', arrivee: 'Réception souple, on redescend en squat.' },
     consignes: ['Descendre en squat, dos droit, bras en arrière.', 'Pousser fort et sauter en lançant les bras vers le haut.', 'Se réceptionner sur l’avant des pieds en amortissant.'],
     securite: ['Genoux dans l’axe des pieds à la réception, jamais vers l’intérieur.'],
