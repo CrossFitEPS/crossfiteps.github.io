@@ -3,6 +3,7 @@
 import { AXES, ZONES, CONTRACTIONS, EXERCICES, MOBILES, PARAMETRES_SEANCE, FORMATS, SECURITE, POULS } from './data/exercices.js';
 import { animDef as rawDef } from './anims/index.js';
 import { Player, thumbnail } from './engine/player.js';
+import { pageAnatomie, muscleDe } from './anatomie.js';
 import { initCarnet, pageConnexion, pageCarnet, pageAdmin, majMenu } from './carnet.js';
 
 const app = document.getElementById('app');
@@ -143,7 +144,7 @@ function pageRenfo(a, tous, sel, contr) {
     ${ct ? `<p class="filt-info page-enter"><b>${esc(CONTRACTIONS[ct].nom)}</b> : ${esc(CONTRACTIONS[ct].info)}</p>` : ''}
     ${shown.length ? shown.map(m => `
       <section class="level-block page-enter">
-        <div class="level-head"><span class="level-badge zone-badge" style="background:${coul(m)}"></span><div><h2>🎯 ${esc(m)}</h2></div></div>
+        <div class="level-head"><span class="level-badge zone-badge" style="background:${coul(m)}"></span><div><h2>🎯 ${esc(m)}</h2></div>${muscleDe(m) ? `<a class="ana-ou" href="#/anatomie/${muscleDe(m).id}">📍 Où est ce muscle ?</a>` : ''}</div>
         <div class="grid el-grid">${all.filter(e => cible(e) === m).map(exCard).join('')}</div>
       </section>`).join('') : `<p class="filt-info page-enter">Aucun exercice ${ct ? esc(CONTRACTIONS[ct].nom.toLowerCase()) : ''}${sel ? ' pour ce muscle' : ' dans le renforcement musculaire'} pour l’instant.${ct === 'pliometrique' ? ' Les sauts (box jump, broad jump, high jump, squat jump…) sont dans <a href="#/axe/street">Gymnastique / street workout</a> et <a href="#/axe/cardio">Cardio</a>.' : ''} <a href="${lien(null, null)}">Voir tous les exercices</a></p>`}`;
   lazyThumbs(app);
@@ -223,7 +224,7 @@ function pageExercice(id) {
         </div>
         <div class="panel"><h2>Comment faire</h2><ol class="howto">${e.consignes.map(c => `<li>${esc(c)}</li>`).join('')}</ol></div>
         <div class="panel"><h2>Les étapes du mouvement</h2><ol class="phase-list" id="phases"></ol></div>
-        <div class="panel"><h2>Muscles sollicités</h2><div class="mat">${e.muscles.map((m, i) => `<span${i === 0 && e.axe === 'renfo' ? ' class="m-cible"' : ''}>${i === 0 && e.axe === 'renfo' ? '🎯 ' : ''}${esc(m)}</span>`).join('')}</div>
+        <div class="panel"><h2>Muscles sollicités</h2><div class="mat">${e.muscles.map((m, i) => { const mu = muscleDe(m), t = i === 0 && e.axe === 'renfo'; return mu ? `<a class="m-lien${t ? ' m-cible' : ''}" href="#/anatomie/${mu.id}" title="Où est ce muscle ?">${t ? '🎯 ' : ''}${esc(m)} <small>📍</small></a>` : `<span${t ? ' class="m-cible"' : ''}>${t ? '🎯 ' : ''}${esc(m)}</span>`; }).join('')}</div>
           <p class="muted small"><b>${esc(C.nom)}</b> : ${esc(C.info)}</p></div>
         <div class="panel"><h2>Sécurité</h2><ul class="checks">${e.securite.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
         <div class="warn"><span>⚠️</span><span><b>Erreur fréquente :</b> ${esc(e.erreur)}</span></div>
@@ -680,11 +681,12 @@ function route() {
   else if (a === 'seance') pageSeance();
   else if (a === 'pouls') pagePouls();
   else if (a === 'securite') pageSecurite();
+  else if (a === 'anatomie') pageAnatomie(app, setAccent, b);
   else if (a === 'connexion') pageConnexion();
   else if (a === 'carnet') pageCarnet(b, c);
   else if (a === 'admin') pageAdmin(b, c);
   else pageNotFound();
-  const titles = { axe: axeById(b)?.titre, zone: ZONES[b]?.nom, exercice: exById(b)?.nom, circuit: 'Mon circuit', seance: 'Construire ma séance', pouls: 'Pouls et RPE', securite: 'Sécurité', connexion: 'Connexion', carnet: 'Mon carnet', admin: 'Carnets des élèves' };
+  const titles = { axe: axeById(b)?.titre, zone: ZONES[b]?.nom, exercice: exById(b)?.nom, circuit: 'Mon circuit', seance: 'Construire ma séance', pouls: 'Pouls et RPE', securite: 'Sécurité', anatomie: 'Anatomie', connexion: 'Connexion', carnet: 'Mon carnet', admin: 'Carnets des élèves' };
   document.title = (titles[a] ? titles[a] + ' · ' : '') + 'CrossFit EPS';
   window.scrollTo(0, 0);
   app.focus({ preventScroll: true });
